@@ -73,7 +73,20 @@ _A full table mapping each concept to its files is added in the final docs PR._
 | Concept | Where |
 |---|---|
 | Class component props handling (`this.props`, `static defaultProps`, error boundary lifecycle) | `src/components/ErrorBoundary.jsx` |
-| Stateless component | `src/components/ErrorFallback.jsx` |
+| Stateless components | `src/components/ErrorFallback.jsx`, `LoadingState.jsx`, `ErrorState.jsx` |
+| Ajax requests with Axios (shared instance) | `src/api/client.js` |
+| Custom hook, `useEffect`, `Promise.all`, `AbortController` | `src/hooks/useAppData.js` |
+
+## Data files
+
+Loaded at runtime from `public/data/` with Axios:
+
+| File | Contents |
+|---|---|
+| `models.json` | Model architectures you can pick for a run (`id`, `name`, `family`) |
+| `sample-runs.json` | Example training runs so the app has data on first visit. Some fields are `null` on purpose to show null-safe rendering |
+
+If loading fails, the app shows an error message with a Retry button. Leaving the page cancels any pending request.
 
 ## Babel and webpack
 
@@ -85,7 +98,7 @@ _Added in the final docs PR._
 
 ## Privacy
 
-RunBoard has no backend and no API keys. All data stays in your browser.
+RunBoard has no backend and no API keys. The only requests it makes are for its own data files in `public/data/`. All data stays in your browser.
 
 ## Future improvements
 

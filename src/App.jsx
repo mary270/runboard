@@ -1,4 +1,10 @@
+import useAppData from './hooks/useAppData.js'
+import LoadingState from './components/LoadingState.jsx'
+import ErrorState from './components/ErrorState.jsx'
+
 export default function App() {
+  const { status, data, retry } = useAppData()
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -14,6 +20,14 @@ export default function App() {
           Log each run's model, hyperparameters, and results, then find your best run and see
           what changed between experiments.
         </p>
+
+        {status === 'loading' && <LoadingState message="Loading sample runs…" />}
+        {status === 'error' && <ErrorState onRetry={retry} />}
+        {status === 'success' && (
+          <p className="mt-8 rounded-lg border border-slate-200 bg-white p-4 text-sm dark:border-slate-800 dark:bg-slate-900">
+            {data.sampleRuns.length} sample runs and {data.models.length} models ready.
+          </p>
+        )}
       </main>
 
       <footer className="border-t border-slate-200 py-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
