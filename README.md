@@ -10,7 +10,12 @@ When you train a model you try many settings: different learning rates, epochs, 
 
 ## Features
 
-_Coming in later PRs._
+- Runs table with model, optimizer, learning rate, batch size, epochs, accuracy, and loss
+- Best run highlighted automatically, with summary cards (total runs, best accuracy, best run)
+- Runs saved in your browser, so they survive a page reload
+- Sample runs on your first visit so the app is never empty
+
+_More features are added in later PRs._
 
 ## Screenshots
 
@@ -76,6 +81,12 @@ _A full table mapping each concept to its files is added in the final docs PR._
 | Stateless components | `src/components/ErrorFallback.jsx`, `LoadingState.jsx`, `ErrorState.jsx` |
 | Ajax requests with Axios (shared instance) | `src/api/client.js` |
 | Custom hook, `useEffect`, `Promise.all`, `AbortController` | `src/hooks/useAppData.js` |
+| Global state without Redux (Zustand + `persist` to localStorage) | `src/store/useRunsStore.js` |
+| Building lists with `map` and stable keys (`run.id`, never the index) | `src/components/RunsTable.jsx` |
+| Handling null props (`??`, optional chaining, default values, `EmptyState`) | `src/components/RunRow.jsx`, `RunsTable.jsx`, `RunsDashboard.jsx` |
+| `children` prop | `src/components/EmptyState.jsx` |
+| `useMemo` | `src/components/RunsDashboard.jsx` (best run), `RunsTable.jsx` (model name lookup) |
+| Pure, unit-tested helper | `src/utils/findBestRun.js` |
 
 ## Data files
 
