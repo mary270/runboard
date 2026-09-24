@@ -1,7 +1,7 @@
 // Reads the runs from the Zustand store and passes them down as props to stateless
 // components. The table's view options (search, model filter, sort) are managed by a
 // reducer, and useMemo recomputes the visible rows only when the runs or view change.
-import { useCallback, useMemo, useReducer, useState } from 'react'
+import { lazy, Suspense, useCallback, useMemo, useReducer, useState } from 'react'
 import useRunsStore from '../store/useRunsStore.js'
 import findBestRun from '../utils/findBestRun.js'
 import { applyView, initialViewState, isFiltered, viewReducer } from '../utils/runsView.js'
@@ -11,6 +11,17 @@ import RunsToolbar from './RunsToolbar.jsx'
 import AddRunForm from './AddRunForm.jsx'
 import EmptyState from './EmptyState.jsx'
 import ComparePanel from './ComparePanel.jsx'
+import ErrorBoundary from './ErrorBoundary.jsx'
+import ErrorState from './ErrorState.jsx'
+import LoadingState from './LoadingState.jsx'
+
+// Concept: code splitting. The charts are a separate chunk, downloaded on first use.
+const ChartsView = lazy(() => import('./ChartsView.jsx'))
+
+const DISPLAYS = [
+  { id: 'table', label: 'Table' },
+  { id: 'charts', label: 'Charts' },
+]
 
 export default function RunsDashboard({ models = [] }) {
   const runs = useRunsStore((state) => state.runs)
@@ -19,6 +30,7 @@ export default function RunsDashboard({ models = [] }) {
   const [view, dispatch] = useReducer(viewReducer, initialViewState)
   const [selectedIds, setSelectedIds] = useState([])
   const [isComparing, setIsComparing] = useState(false)
+  const [display, setDisplay] = useState('table')
 
   const bestRun = useMemo(() => findBestRun(runs), [runs])
   const visibleRuns = useMemo(() => applyView(runs, view), [runs, view])
@@ -61,9 +73,24 @@ export default function RunsDashboard({ models = [] }) {
       </div>
 
       <div className="flex items-center justify-between">
-        <h3 id="runs-heading" className="font-semibold">
-          Training runs
-        </h3>
+        <div className="flex items-center gap-3">
+          <h3 id="runs-heading" className="font-semibold">
+            Training runs
+          </h3>
+          <div role="group" aria-label="Display" className="flex rounded-lg border border-slate-300 p-0.5 text-sm dark:border-slate-700">
+            {DISPLAYS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={display === option.id}
+                onClick={() => setDisplay(option.id)}
+                className="rounded-md px-3 py-1 focus-visible:outline-2 focus-visible:outline-indigo-600 aria-pressed:bg-indigo-600 aria-pressed:text-white"
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </div>
         {!isAdding && (
           <button
             type="button"
@@ -92,7 +119,7 @@ export default function RunsDashboard({ models = [] }) {
 
       {/* Always rendered while there are runs, so ticking the first box does not push
           the table down under the user's cursor. */}
-      {runs.length > 0 && (
+      {runs.length > 0 && display === 'table' && (
         <div className="flex min-h-12 flex-wrap items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm dark:bg-indigo-950/50">
           {selectedRuns.length === 0 ? (
             <span className="text-slate-600 dark:text-slate-400">Tick 2 or more runs to compare them side by side.</span>
@@ -118,7 +145,7 @@ export default function RunsDashboard({ models = [] }) {
         </div>
       )}
 
-      {isComparing && <ComparePanel runs={selectedRuns} models={models} onClose={() => setIsComparing(false)} />}
+      {isComparing && display === 'table' && <ComparePanel runs={selectedRuns} models={models} onClose={() => setIsComparing(false)} />}
 
       {noMatches ? (
         <EmptyState title="No runs match" message="Try a different search or model.">
@@ -130,6 +157,12 @@ export default function RunsDashboard({ models = [] }) {
             Clear filters
           </button>
         </EmptyState>
+      ) : display === 'charts' ? (
+        <ErrorBoundary fallback={<ErrorState title="Couldn't load charts" message="Reload the page to try again." />}>
+          <Suspense fallback={<LoadingState message="Loading charts…" />}>
+            <ChartsView runs={visibleRuns} bestRunId={bestRun?.id} />
+          </Suspense>
+        </ErrorBoundary>
       ) : (
         <RunsTable
           runs={visibleRuns}
