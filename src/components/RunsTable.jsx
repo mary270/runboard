@@ -27,11 +27,12 @@ export default function RunsTable({
   onSort,
   selectedIds = [],
   onToggleSelect,
+  onDelete,
 }) {
   const modelNames = useMemo(() => new Map(models.map((m) => [m.id, m.name])), [models])
 
   if (!runs?.length) {
-    return <EmptyState title="No runs yet" message="Your training runs will appear here." />
+    return <EmptyState title="No runs yet" message="Add a run, or import a JSON file you exported earlier." />
   }
 
   return (
@@ -71,6 +72,11 @@ export default function RunsTable({
                 </th>
               )
             })}
+            {onDelete && (
+              <th scope="col" className="px-3 py-2">
+                <span className="sr-only">Actions</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -82,6 +88,7 @@ export default function RunsTable({
               isBest={run.id === bestRunId}
               isSelected={selectedIds.includes(run.id)}
               onToggleSelect={onToggleSelect}
+              onDelete={onDelete}
             />
           ))}
         </tbody>

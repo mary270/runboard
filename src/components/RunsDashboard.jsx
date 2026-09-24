@@ -14,6 +14,8 @@ import ComparePanel from './ComparePanel.jsx'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import ErrorState from './ErrorState.jsx'
 import LoadingState from './LoadingState.jsx'
+import DataActions from './DataActions.jsx'
+import ConfirmDialog from './ConfirmDialog.jsx'
 
 // Concept: code splitting. The charts are a separate chunk, downloaded on first use.
 const ChartsView = lazy(() => import('./ChartsView.jsx'))
@@ -26,11 +28,16 @@ const DISPLAYS = [
 export default function RunsDashboard({ models = [] }) {
   const runs = useRunsStore((state) => state.runs)
   const addRun = useRunsStore((state) => state.addRun)
+  const importRuns = useRunsStore((state) => state.importRuns)
+  const deleteRun = useRunsStore((state) => state.deleteRun)
+  const clearRuns = useRunsStore((state) => state.clearRuns)
   const [isAdding, setIsAdding] = useState(false)
   const [view, dispatch] = useReducer(viewReducer, initialViewState)
   const [selectedIds, setSelectedIds] = useState([])
   const [isComparing, setIsComparing] = useState(false)
   const [display, setDisplay] = useState('table')
+  // What the confirm dialog is asking about: one run, every run, or nothing (closed).
+  const [pendingDelete, setPendingDelete] = useState(null)
 
   const bestRun = useMemo(() => findBestRun(runs), [runs])
   const visibleRuns = useMemo(() => applyView(runs, view), [runs, view])
@@ -56,6 +63,20 @@ export default function RunsDashboard({ models = [] }) {
   const handleSearch = useCallback((query) => dispatch({ type: 'search', query }), [])
   const handleFilterModel = useCallback((modelId) => dispatch({ type: 'filterModel', modelId }), [])
   const handleReset = useCallback(() => dispatch({ type: 'reset' }), [])
+
+  const handleRequestDelete = useCallback((run) => setPendingDelete({ type: 'one', run }), [])
+  const handleCancelDelete = useCallback(() => setPendingDelete(null), [])
+
+  function handleConfirmDelete() {
+    if (pendingDelete?.type === 'one') {
+      deleteRun(pendingDelete.run.id)
+      setSelectedIds((ids) => ids.filter((id) => id !== pendingDelete.run.id))
+    } else {
+      clearRuns()
+      clearSelection()
+    }
+    setPendingDelete(null)
+  }
 
   function handleAdd(run) {
     addRun(run)
@@ -101,6 +122,8 @@ export default function RunsDashboard({ models = [] }) {
           </button>
         )}
       </div>
+
+      <DataActions runs={runs} onImport={importRuns} onClearAll={() => setPendingDelete({ type: 'all' })} />
 
       {isAdding && <AddRunForm models={models} onSubmit={handleAdd} onCancel={() => setIsAdding(false)} />}
 
@@ -173,8 +196,22 @@ export default function RunsDashboard({ models = [] }) {
           onSort={handleSort}
           selectedIds={selectedIds}
           onToggleSelect={handleToggleSelect}
+          onDelete={handleRequestDelete}
         />
       )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={pendingDelete?.type === 'one' ? `Delete "${pendingDelete.run.name}"?` : 'Delete all runs?'}
+        message={
+          pendingDelete?.type === 'one'
+            ? "This run will be removed from this browser. This can't be undone."
+            : `All ${runs.length} runs will be removed from this browser. Export them first if you want a backup.`
+        }
+        confirmLabel={pendingDelete?.type === 'one' ? 'Delete run' : 'Delete all'}
+        onConfirm={handleConfirmDelete}
+        onCancel={handleCancelDelete}
+      />
     </section>
   )
 }
