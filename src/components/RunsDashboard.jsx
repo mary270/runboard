@@ -10,15 +10,33 @@ import RunsTable from './RunsTable.jsx'
 import RunsToolbar from './RunsToolbar.jsx'
 import AddRunForm from './AddRunForm.jsx'
 import EmptyState from './EmptyState.jsx'
+import ComparePanel from './ComparePanel.jsx'
 
 export default function RunsDashboard({ models = [] }) {
   const runs = useRunsStore((state) => state.runs)
   const addRun = useRunsStore((state) => state.addRun)
   const [isAdding, setIsAdding] = useState(false)
   const [view, dispatch] = useReducer(viewReducer, initialViewState)
+  const [selectedIds, setSelectedIds] = useState([])
+  const [isComparing, setIsComparing] = useState(false)
 
   const bestRun = useMemo(() => findBestRun(runs), [runs])
   const visibleRuns = useMemo(() => applyView(runs, view), [runs, view])
+  // Keep the order in which runs were selected; skip ids whose run no longer exists.
+  const selectedRuns = useMemo(
+    () => selectedIds.map((id) => runs.find((run) => run.id === id)).filter(Boolean),
+    [selectedIds, runs],
+  )
+
+  const handleToggleSelect = useCallback(
+    (id) => setSelectedIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])),
+    [],
+  )
+
+  function clearSelection() {
+    setSelectedIds([])
+    setIsComparing(false)
+  }
 
   // useCallback keeps these handlers the same between renders, so the memoized children
   // that receive them do not re-render just because the dashboard did.
@@ -72,6 +90,36 @@ export default function RunsDashboard({ models = [] }) {
         />
       )}
 
+      {/* Always rendered while there are runs, so ticking the first box does not push
+          the table down under the user's cursor. */}
+      {runs.length > 0 && (
+        <div className="flex min-h-12 flex-wrap items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm dark:bg-indigo-950/50">
+          {selectedRuns.length === 0 ? (
+            <span className="text-slate-600 dark:text-slate-400">Tick 2 or more runs to compare them side by side.</span>
+          ) : (
+            <>
+              <span>{selectedRuns.length} selected</span>
+              <button
+                type="button"
+                onClick={() => setIsComparing(true)}
+                className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              >
+                Compare
+              </button>
+              <button
+                type="button"
+                onClick={clearSelection}
+                className="rounded-lg px-3 py-1.5 text-indigo-700 hover:bg-indigo-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:text-indigo-300 dark:hover:bg-indigo-900"
+              >
+                Clear selection
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {isComparing && <ComparePanel runs={selectedRuns} models={models} onClose={() => setIsComparing(false)} />}
+
       {noMatches ? (
         <EmptyState title="No runs match" message="Try a different search or model.">
           <button
@@ -90,6 +138,8 @@ export default function RunsDashboard({ models = [] }) {
           sortKey={view.sortKey}
           sortDirection={view.sortDirection}
           onSort={handleSort}
+          selectedIds={selectedIds}
+          onToggleSelect={handleToggleSelect}
         />
       )}
     </section>

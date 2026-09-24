@@ -16,6 +16,7 @@ When you train a model you try many settings: different learning rates, epochs, 
 - Sample runs on your first visit so the app is never empty
 - Add-run form with validation: clear error messages next to each field, and focus moves to the first field to fix
 - Sort by any numeric column or run name (click a header to flip direction), search names and notes, and filter by model
+- Compare 2 or more runs side by side: settings that differ are highlighted and the best accuracy and loss are marked
 
 _More features are added in later PRs._
 
@@ -88,7 +89,8 @@ _A full table mapping each concept to its files is added in the final docs PR._
 | Handling null props (`??`, optional chaining, default values, `EmptyState`) | `src/components/RunRow.jsx`, `RunsTable.jsx`, `RunsDashboard.jsx` |
 | `children` prop | `src/components/EmptyState.jsx` |
 | `useMemo` | `src/components/RunsDashboard.jsx` (best run), `RunsTable.jsx` (model name lookup) |
-| Pure, unit-tested helpers | `src/utils/findBestRun.js`, `src/utils/runForm.js` |
+| Pure, unit-tested helpers | `src/utils/findBestRun.js`, `runForm.js`, `runsView.js`, `compareRuns.js` |
+| Nested lists with keys (fields × runs), null-safe comparison | `src/components/ComparePanel.jsx`, `src/utils/compareRuns.js` |
 | Controlled components (text, number, select, radio, textarea) | `src/components/AddRunForm.jsx` |
 | Component state (`useState` for form values, validation errors, form open or closed) | `src/components/AddRunForm.jsx`, `RunsDashboard.jsx` |
 | `useRef` (focus the first invalid field) | `src/components/AddRunForm.jsx` |
