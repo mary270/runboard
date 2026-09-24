@@ -262,4 +262,4 @@ I built RunBoard one feature at a time, with one pull request each:
 7. [Lazy-loaded charts](https://github.com/mary270/runboard/pull/7)
 8. [Export, import, and delete with a portal dialog](https://github.com/mary270/runboard/pull/8)
 9. [Theme toggle with Context](https://github.com/mary270/runboard/pull/9)
-10. Final README (this one)
+10. Final README.
