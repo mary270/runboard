@@ -7,9 +7,20 @@ import { OPTIMIZER_LABELS } from '../utils/labels.js'
 
 const MISSING = <span className="text-slate-400 dark:text-slate-600">—</span>
 
-export default memo(function RunRow({ run, modelName, isBest = false }) {
+export default memo(function RunRow({ run, modelName, isBest = false, isSelected = false, onToggleSelect }) {
   return (
     <tr className={isBest ? 'bg-emerald-50 dark:bg-emerald-950/40' : undefined}>
+      {onToggleSelect && (
+        <td className="py-2 pl-3">
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={() => onToggleSelect(run.id)}
+            aria-label={`Select ${run.name} to compare`}
+            className="h-4 w-4 accent-indigo-600"
+          />
+        </td>
+      )}
       <td className="px-3 py-2 font-medium">
         <span className="flex items-center gap-2">
           {run.name}
