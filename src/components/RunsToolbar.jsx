@@ -26,7 +26,7 @@ export default function RunsToolbar({
         placeholder="Search names and notes"
         value={query}
         onChange={(event) => onSearch(event.target.value)}
-        className={`${controlClass} min-w-0 flex-1 sm:max-w-xs`}
+        className={`${controlClass} w-full min-w-0 sm:w-auto sm:max-w-xs sm:flex-1`}
       />
 
       <label htmlFor="model-filter" className="sr-only">

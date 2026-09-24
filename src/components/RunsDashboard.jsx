@@ -87,13 +87,13 @@ export default function RunsDashboard({ models = [] }) {
 
   return (
     <section aria-labelledby="runs-heading" className="mt-8 space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatCard label="Total runs" value={runs.length} />
         <StatCard label="Best accuracy" value={bestRun ? `${bestRun.accuracy.toFixed(1)}%` : undefined} />
-        <StatCard label="Best run" value={bestRun?.name} />
+        <StatCard label="Best run" value={bestRun?.name} className="col-span-2 sm:col-span-1" />
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h3 id="runs-heading" className="font-semibold">
             Training runs
