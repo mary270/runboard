@@ -4,7 +4,7 @@ A small React app for keeping track of machine learning training runs, finding t
 
 ## The problem
 
-When I train a model I end up trying a lot of settings: different learning rates, batch sizes, epochs, and architectures. After a few days I usually can't remember which run gave the best accuracy or what I changed between two runs. Usually the answer is buried in old notebook outputs or a messy spreadsheet.
+When I train a model I end up trying a lot of settings: different learning rates, batch sizes, epochs, and architectures. After a few days I usually can't remember which run gave the best accuracy or what I changed between two runs. Usually the answer is buried in old notebook outputs.
 
 Tools like Weights & Biases solve this, but they need an account and have to be wired into your training code. I wanted something simpler: open a page, log the run, and see the best one straight away. RunBoard does that, and everything stays in the browser.
 
