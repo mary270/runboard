@@ -15,6 +15,7 @@ When you train a model you try many settings: different learning rates, epochs, 
 - Runs saved in your browser, so they survive a page reload
 - Sample runs on your first visit so the app is never empty
 - Add-run form with validation: clear error messages next to each field, and focus moves to the first field to fix
+- Sort by any numeric column or run name (click a header to flip direction), search names and notes, and filter by model
 
 _More features are added in later PRs._
 
@@ -92,6 +93,8 @@ _A full table mapping each concept to its files is added in the final docs PR._
 | Component state (`useState` for form values, validation errors, form open or closed) | `src/components/AddRunForm.jsx`, `RunsDashboard.jsx` |
 | `useRef` (focus the first invalid field) | `src/components/AddRunForm.jsx` |
 | Component test for form validation | `src/components/AddRunForm.test.jsx` |
+| `useReducer` (search, model filter, sort, reset as named actions) | `src/utils/runsView.js`, `src/components/RunsDashboard.jsx` |
+| Performance: `React.memo`, `useCallback`, `useMemo` | `src/components/RunRow.jsx`, `RunsDashboard.jsx` |
 
 ## Data files
 

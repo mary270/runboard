@@ -1,10 +1,13 @@
 // Concept: stateless component and handling null props. Optional values such as loss
 // can be null in the data, so each cell falls back with ?? instead of printing "null".
+// Concept: performance. React.memo skips re-rendering a row when its props are unchanged,
+// so typing in the search box only re-renders rows that actually change.
+import { memo } from 'react'
 import { OPTIMIZER_LABELS } from '../utils/labels.js'
 
 const MISSING = <span className="text-slate-400 dark:text-slate-600">—</span>
 
-export default function RunRow({ run, modelName, isBest = false }) {
+export default memo(function RunRow({ run, modelName, isBest = false }) {
   return (
     <tr className={isBest ? 'bg-emerald-50 dark:bg-emerald-950/40' : undefined}>
       <td className="px-3 py-2 font-medium">
@@ -28,4 +31,4 @@ export default function RunRow({ run, modelName, isBest = false }) {
       <td className="px-3 py-2 tabular-nums">{run.loss ?? MISSING}</td>
     </tr>
   )
-}
+})
