@@ -18,6 +18,8 @@ When you train a model you try many settings: different learning rates, epochs, 
 - Sort by any numeric column or run name (click a header to flip direction), search names and notes, and filter by model
 - Compare 2 or more runs side by side: settings that differ are highlighted and the best accuracy and loss are marked
 - Charts view: accuracy by run, and accuracy vs learning rate on a log scale (plain SVG, no chart library, loaded only when opened)
+- Export your runs to a JSON file and import them back (invalid entries are skipped and counted)
+- Delete one run or all runs, with a confirmation dialog (Escape to close, focus kept inside the dialog)
 
 _More features are added in later PRs._
 
@@ -93,6 +95,8 @@ _A full table mapping each concept to its files is added in the final docs PR._
 | Pure, unit-tested helpers | `src/utils/findBestRun.js`, `runForm.js`, `runsView.js`, `compareRuns.js` |
 | Nested lists with keys (fields × runs), null-safe comparison | `src/components/ComparePanel.jsx`, `src/utils/compareRuns.js` |
 | Code splitting (`React.lazy` + `Suspense`, wrapped in `ErrorBoundary`) | `src/components/RunsDashboard.jsx`, `ChartsView.jsx` |
+| Uncontrolled components with `useRef` (hidden file input and download link) | `src/components/DataActions.jsx` |
+| Portals (`createPortal`), focus management, Escape to close | `src/components/ConfirmDialog.jsx` |
 | Controlled components (text, number, select, radio, textarea) | `src/components/AddRunForm.jsx` |
 | Component state (`useState` for form values, validation errors, form open or closed) | `src/components/AddRunForm.jsx`, `RunsDashboard.jsx` |
 | `useRef` (focus the first invalid field) | `src/components/AddRunForm.jsx` |
