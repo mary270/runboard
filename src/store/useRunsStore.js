@@ -23,6 +23,18 @@ const useRunsStore = create(
             { ...run, id: crypto.randomUUID(), createdAt: new Date().toISOString().slice(0, 10) },
           ],
         })),
+
+      // Imported runs always get new ids, so importing the same file twice never
+      // creates two rows with the same key.
+      importRuns: (runs) =>
+        set((state) => ({
+          runs: [...state.runs, ...runs.map((run) => ({ ...run, id: crypto.randomUUID() }))],
+        })),
+
+      deleteRun: (id) => set((state) => ({ runs: state.runs.filter((run) => run.id !== id) })),
+
+      // hasSeeded stays true, so the sample runs do not come back after clearing.
+      clearRuns: () => set({ runs: [] }),
     }),
     { name: 'runboard-runs', version: 1 },
   ),
