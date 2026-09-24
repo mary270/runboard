@@ -15,6 +15,14 @@ const useRunsStore = create(
         if (get().hasSeeded) return
         set({ runs: sampleRuns ?? [], hasSeeded: true })
       },
+
+      addRun: (run) =>
+        set((state) => ({
+          runs: [
+            ...state.runs,
+            { ...run, id: crypto.randomUUID(), createdAt: new Date().toISOString().slice(0, 10) },
+          ],
+        })),
     }),
     { name: 'runboard-runs', version: 1 },
   ),
