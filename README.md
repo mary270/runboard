@@ -58,7 +58,7 @@ Tools like Weights & Biases solve this, but they need an account and have to be 
 | Tailwind CSS 4 | Styles live next to the markup, so each component is self-contained. Dark mode is built in |
 | Zustand | Global state for the runs with very little code, plus a `persist` middleware that saves to localStorage |
 | Axios | Loads the JSON data files. One shared instance keeps the base URL and timeout in one place, and it supports `AbortController` |
-| ESLint | Catches mistakes early, especially breaking the Rules of Hooks |
+| ESLint | Catches mistakes early, especially breaking the Rules of Hooks. A GitHub Actions check runs lint, tests, and the build on every pull request |
 | Vitest + React Testing Library | Vitest uses the same Vite setup so there's nothing extra to configure. Testing Library makes me test what the user sees instead of component internals |
 
 I drew the charts with plain SVG instead of adding a chart library. There are only two charts, and it kept the bundle small.
@@ -251,15 +251,16 @@ RunBoard has no backend, no accounts, and no API keys. The only network requests
 
 ## How I built it
 
-I built RunBoard one feature at a time, with one pull request each:
+I built RunBoard one feature at a time, with one pull request each. The PRs are stacked: each one targets the branch of the PR before it, so every PR only shows its own changes. Review and merge them in this order:
 
-1. [Project setup, ErrorBoundary, README skeleton](https://github.com/mary270/runboard/pull/1)
-2. [Loading data with Axios](https://github.com/mary270/runboard/pull/2)
-3. [Runs table, Zustand store, best run](https://github.com/mary270/runboard/pull/3)
-4. [Add-run form with validation](https://github.com/mary270/runboard/pull/4)
-5. [Sorting, search, and filter with useReducer](https://github.com/mary270/runboard/pull/5)
-6. [Comparing runs](https://github.com/mary270/runboard/pull/6)
-7. [Lazy-loaded charts](https://github.com/mary270/runboard/pull/7)
-8. [Export, import, and delete with a portal dialog](https://github.com/mary270/runboard/pull/8)
-9. [Theme toggle with Context](https://github.com/mary270/runboard/pull/9)
-10. Final README.
+1. [Project setup, ErrorBoundary, README skeleton](https://github.com/mary270/runboard/pull/1) (merged, base setup)
+2. [Lint, test, and build on every PR](https://github.com/mary270/runboard/pull/11)
+3. [Loading data with Axios](https://github.com/mary270/runboard/pull/12)
+4. [Runs table, Zustand store, best run](https://github.com/mary270/runboard/pull/13)
+5. [Add-run form with validation](https://github.com/mary270/runboard/pull/14)
+6. [Sorting, search, and filter with useReducer](https://github.com/mary270/runboard/pull/15)
+7. [Comparing runs](https://github.com/mary270/runboard/pull/16)
+8. [Lazy-loaded charts](https://github.com/mary270/runboard/pull/17)
+9. [Export, import, and delete with a portal dialog](https://github.com/mary270/runboard/pull/18)
+10. [Theme toggle with Context](https://github.com/mary270/runboard/pull/19)
+11. [Final README](https://github.com/mary270/runboard/pull/20)
