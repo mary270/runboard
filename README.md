@@ -1,135 +1,266 @@
 # RunBoard
 
-Track, sort, and compare your machine learning training runs, right in the browser.
+A small React app for keeping track of machine learning training runs, finding the best one, and seeing what changed between experiments.
 
-> This README is a skeleton. Each section is filled in by the PR that builds the related feature, and completed in the final docs PR.
+## The problem
 
-## The problem it solves
+When I train a model I end up trying a lot of settings: different learning rates, batch sizes, epochs, and architectures. After a few days I usually can't remember which run gave the best accuracy or what I changed between two runs. Usually the answer is buried in old notebook outputs.
 
-When you train a model you try many settings: different learning rates, epochs, and architectures. After a few experiments it is hard to remember which run gave the best result and what changed between runs. RunBoard keeps every run in one place, highlights the best one, and shows what differs between experiments.
+Tools like Weights & Biases solve this, but they need an account and have to be wired into your training code. I wanted something simpler: open a page, log the run, and see the best one straight away. RunBoard does that, and everything stays in the browser.
 
 ## Features
 
 - Runs table with model, optimizer, learning rate, batch size, epochs, accuracy, and loss
-- Best run highlighted automatically, with summary cards (total runs, best accuracy, best run)
-- Runs saved in your browser, so they survive a page reload
-- Sample runs on your first visit so the app is never empty
-- Add-run form with validation: clear error messages next to each field, and focus moves to the first field to fix
-- Sort by any numeric column or run name (click a header to flip direction), search names and notes, and filter by model
-- Compare 2 or more runs side by side: settings that differ are highlighted and the best accuracy and loss are marked
-- Charts view: accuracy by run, and accuracy vs learning rate on a log scale (plain SVG, no chart library, loaded only when opened)
-- Export your runs to a JSON file and import them back (invalid entries are skipped and counted)
-- Delete one run or all runs, with a confirmation dialog (Escape to close, focus kept inside the dialog)
-- Light, dark, or system theme, remembered between visits, and a layout that works from phone to desktop
-
-_More features are added in later PRs._
+- The best run is highlighted automatically, with summary cards for total runs, best accuracy, and best run
+- Add a run through a form with validation. Errors show under each field and focus jumps to the first one to fix
+- Sort by clicking a column header, search run names and notes, and filter by model
+- Tick 2 or more runs to compare them side by side. Settings that differ are highlighted and the best accuracy and loss are marked
+- Charts: accuracy for each run, and accuracy against learning rate on a log scale
+- Export runs to a JSON file and import them back (bad entries are skipped and counted)
+- Delete one run or all runs, with a confirmation dialog
+- Light, dark, or system theme
+- Works on phone and desktop
+- Sample runs load on the first visit so the app isn't empty
+- Runs are saved in the browser, so they are still there after a reload
 
 ## Screenshots
 
-_Added with each PR._
+**Runs table with the best run highlighted**
+
+<img width="1910" alt="Runs table" src="https://github.com/user-attachments/assets/5f9021c6-2c19-4685-a256-6f88de3dd1be" />
+
+**Add-run form with validation**
+
+<img width="1910" alt="Add run form" src="https://github.com/user-attachments/assets/1c43387b-2723-48cb-80f8-f8ff1583f9dd" />
+
+**Comparing runs**
+
+<img width="752" alt="Compare runs" src="https://github.com/user-attachments/assets/93a2602d-bb12-4f9f-b08f-ead1508502de" />
+
+**Charts**
+
+<img width="1277" alt="Charts view" src="https://github.com/user-attachments/assets/6be851d5-284b-4c5b-9095-2df9d7dbb8cf" />
+
+**Delete confirmation dialog**
+
+<img width="1152" alt="Confirm dialog" src="https://github.com/user-attachments/assets/f44d8b46-82ba-4615-83ae-4fc96dff4c15" />
+
+**Light mode**
+
+<img width="1202" alt="Light mode" src="https://github.com/user-attachments/assets/d1403ce1-cf45-4554-8863-21d6f3f7652e" />
 
 ## Tech stack
 
-| Tool | Why |
+| Tool | Why I used it |
 |---|---|
-| React | Component-based UI library, the focus of this project |
-| Vite | Fast dev server and production bundler with zero manual Babel or webpack config |
-| Tailwind CSS | Utility classes keep styling next to the markup, with built-in dark mode |
-| ESLint | Catches bugs and enforces the Rules of Hooks |
-| Vitest + React Testing Library | Fast tests that run in the same Vite pipeline and test components the way users use them |
+| React 19 | The main thing I wanted to practise. Components, hooks, and one-way data flow fit this kind of UI well |
+| Vite | Starts in under a second and needs no Babel or webpack config (more on that below) |
+| Tailwind CSS 4 | Styles live next to the markup, so each component is self-contained. Dark mode is built in |
+| Zustand | Global state for the runs with very little code, plus a `persist` middleware that saves to localStorage |
+| Axios | Loads the JSON data files. One shared instance keeps the base URL and timeout in one place, and it supports `AbortController` |
+| ESLint | Catches mistakes early, especially breaking the Rules of Hooks. A GitHub Actions check runs lint, tests, and the build on every pull request |
+| Vitest + React Testing Library | Vitest uses the same Vite setup so there's nothing extra to configure. Testing Library makes me test what the user sees instead of component internals |
+
+I drew the charts with plain SVG instead of adding a chart library. There are only two charts, and it kept the bundle small.
 
 ## Getting started
 
-### Prerequisites
-
-- Node.js 20 or newer
-- npm
-
-### Install and run
+You need **Node.js 20.19 or newer** and npm.
 
 ```bash
+git clone https://github.com/mary270/runboard.git
+cd runboard
 npm install
 npm run dev
 ```
 
-Then open the URL shown in the terminal (usually http://localhost:5173).
-
-### Other scripts
+Then open the link shown in the terminal (usually http://localhost:5173).
 
 | Command | What it does |
 |---|---|
-| `npm run build` | Creates an optimized production build in `dist/` |
+| `npm run dev` | Starts the dev server |
+| `npm run build` | Builds the production version into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Runs ESLint |
-| `npm test` | Runs all tests once |
+| `npm test` | Runs all tests once (68 tests) |
 | `npm run test:watch` | Runs tests in watch mode |
+
+One thing I ran into on Windows: if the page shows "Couldn't load data" or loses its styles right after switching git branches, stop `npm run dev` and start it again. Vite's file watcher sometimes misses files that git deletes and recreates.
 
 ## Folder structure
 
 ```
-src/
-  api/          Shared Axios client for loading data files
-  components/   Small, reusable UI components
-  context/      React Context providers (theme)
-  hooks/        Custom React hooks
-  store/        Zustand store for app-wide state
-  utils/        Pure helper functions (easy to unit test)
-  test/         Test setup
 public/
-  data/         JSON data files loaded at runtime
+  data/          JSON files loaded at runtime (model list and sample runs)
+src/
+  api/           Shared Axios instance
+  components/    UI components, one job each
+  context/       Theme context and provider
+  hooks/         Custom hooks (useAppData)
+  store/         Zustand store for the runs
+  utils/         Pure helper functions, each with its own tests
+  test/          Test setup
 ```
+
+I kept the logic (sorting, filtering, validation, comparing, chart maths) in `src/utils` as plain functions. That way the components mostly just render, and the tricky parts are easy to unit test without rendering anything.
 
 ## React concepts used
 
-_A full table mapping each concept to its files is added in the final docs PR._
+### A quick intro to React
 
-| Concept | Where |
+React is a JavaScript library for building user interfaces out of **components**. A component is just a function that takes some data (props) and returns what should appear on screen, written in **JSX**, which looks like HTML inside JavaScript.
+
+Data flows **one way**, from parent to child through props. When a component's **state** changes (for example, the user types into a field), React calls the component again, works out what changed, and updates only those parts of the page. So I never touch the DOM by hand. I describe what the UI should look like for the current state and React keeps the page in sync.
+
+Each key file in `src` starts with a short comment naming the concept it shows.
+
+### Where each concept is used
+
+| Concept | Where I used it |
 |---|---|
-| Class component props handling (`this.props`, `static defaultProps`, error boundary lifecycle) | `src/components/ErrorBoundary.jsx` |
-| Stateless components | `src/components/ErrorFallback.jsx`, `LoadingState.jsx`, `ErrorState.jsx` |
-| Ajax requests with Axios (shared instance) | `src/api/client.js` |
-| Custom hook, `useEffect`, `Promise.all`, `AbortController` | `src/hooks/useAppData.js` |
-| Global state without Redux (Zustand + `persist` to localStorage) | `src/store/useRunsStore.js` |
-| Building lists with `map` and stable keys (`run.id`, never the index) | `src/components/RunsTable.jsx` |
-| Handling null props (`??`, optional chaining, default values, `EmptyState`) | `src/components/RunRow.jsx`, `RunsTable.jsx`, `RunsDashboard.jsx` |
-| `children` prop | `src/components/EmptyState.jsx` |
-| `useMemo` | `src/components/RunsDashboard.jsx` (best run), `RunsTable.jsx` (model name lookup) |
-| Pure, unit-tested helpers | `src/utils/findBestRun.js`, `runForm.js`, `runsView.js`, `compareRuns.js` |
-| Nested lists with keys (fields × runs), null-safe comparison | `src/components/ComparePanel.jsx`, `src/utils/compareRuns.js` |
-| Code splitting (`React.lazy` + `Suspense`, wrapped in `ErrorBoundary`) | `src/components/RunsDashboard.jsx`, `ChartsView.jsx` |
-| Uncontrolled components with `useRef` (hidden file input and download link) | `src/components/DataActions.jsx` |
-| Portals (`createPortal`), focus management, Escape to close | `src/components/ConfirmDialog.jsx` |
-| Context API (theme), contrasted with Zustand for the runs | `src/context/ThemeContext.js`, `ThemeProvider.jsx`, `src/components/ThemeToggle.jsx` |
-| Controlled components (text, number, select, radio, textarea) | `src/components/AddRunForm.jsx` |
-| Component state (`useState` for form values, validation errors, form open or closed) | `src/components/AddRunForm.jsx`, `RunsDashboard.jsx` |
-| `useRef` (focus the first invalid field) | `src/components/AddRunForm.jsx` |
-| Component test for form validation | `src/components/AddRunForm.test.jsx` |
-| `useReducer` (search, model filter, sort, reset as named actions) | `src/utils/runsView.js`, `src/components/RunsDashboard.jsx` |
-| Performance: `React.memo`, `useCallback`, `useMemo` | `src/components/RunRow.jsx`, `RunsDashboard.jsx` |
+| Component state (`useState`) | `AddRunForm.jsx` (form values, validation errors), `RunsDashboard.jsx` (form open, selected runs, table or charts), `DataActions.jsx` (status message) |
+| Stateless components | `StatCard.jsx`, `EmptyState.jsx`, `LoadingState.jsx`, `ErrorState.jsx`, `ErrorFallback.jsx`, `RunRow.jsx`, `FormField.jsx` |
+| Controlled components | `AddRunForm.jsx` (text, number, select, radio, textarea), `RunsToolbar.jsx` (search and model filter), row checkboxes in `RunRow.jsx` |
+| Uncontrolled components (`useRef`) | `DataActions.jsx`: the hidden file input and the hidden download link |
+| Hooks | `useState`, `useEffect`, `useMemo`, `useCallback`, `useRef`, `useReducer`, `useContext` across the app. Custom hooks: `useAppData` and `useTheme` |
+| Props and `children` | Data and handlers go from `RunsDashboard` down to the table, toolbar, form, and dialog. `EmptyState`, `FormField`, `ThemeProvider`, and `ChartCard` render `children` |
+| Class vs function components | `ErrorBoundary.jsx` is a class. Everything else is a function component |
+| Lists with `map` | Table rows and headers, form options, compare table (fields × runs), chart bars and points, theme buttons |
+| List keys | Every list uses a stable id (`run.id`, `model.id`, a field key). Never the array index |
+| Handling null props | Missing loss or notes show as "—", default parameter values everywhere, `?.` and `??`, `EmptyState` when a list is empty, and imported files with missing fields |
+| Ajax with Axios | `src/api/client.js` and `src/hooks/useAppData.js`: both data files load in parallel with `Promise.all`, with loading, error, and Retry states, and `AbortController` cancels the requests on unmount |
+| `useReducer` | `src/utils/runsView.js`: search, model filter, sort, and reset are actions on one reducer |
+| Context API | `src/context/`: the theme, used by `ThemeToggle.jsx` without passing props |
+| Global state without Redux | `src/store/useRunsStore.js` (Zustand with `persist`) |
+| Performance | `React.memo` on `RunRow`, `useCallback` for handlers passed to rows, `useMemo` for the filtered and sorted list |
+| Code splitting | `RunsDashboard.jsx` loads `ChartsView.jsx` with `React.lazy` and `Suspense`. It is built as a separate file and only downloaded when you open Charts |
+| Portals | `ConfirmDialog.jsx` renders into `document.body` with `createPortal`. Focus moves into it, Tab stays inside, and Escape closes it |
+| Testing | 13 test files with Vitest and React Testing Library, including the form validation component test in `AddRunForm.test.jsx` |
 
-## Data files
+### Class vs function components: handling props
 
-Loaded at runtime from `public/data/` with Axios:
+Most of the app uses function components. They get props as a normal function argument, so I destructure them and set defaults right there:
 
-| File | Contents |
-|---|---|
-| `models.json` | Model architectures you can pick for a run (`id`, `name`, `family`) |
-| `sample-runs.json` | Example training runs so the app has data on first visit. Some fields are `null` on purpose to show null-safe rendering |
+```jsx
+// StatCard.jsx
+export default function StatCard({ label, value = '—', className = '' }) {
+  return <p>{label}: {value}</p>
+}
+```
 
-If loading fails, the app shows an error message with a Retry button. Leaving the page cancels any pending request.
+`ErrorBoundary` has to be a class, because catching render errors needs `getDerivedStateFromError` and `componentDidCatch`, and there are no hook versions of those yet. A class reads its props from `this.props`, and the defaults go in `static defaultProps`:
+
+```jsx
+// ErrorBoundary.jsx
+export default class ErrorBoundary extends Component {
+  static defaultProps = { fallback: <ErrorFallback /> }
+  state = { hasError: false }
+
+  static getDerivedStateFromError() {
+    return { hasError: true }
+  }
+
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children
+  }
+}
+```
+
+Same idea in both: the parent passes props down and the child only reads them. The difference is where they live (a function argument vs `this.props`) and how defaults are set.
+
+### Controlled vs uncontrolled inputs
+
+In a **controlled** input, React state owns the value. The input always shows what's in state, and every keystroke goes through `onChange`. That's how the add-run form works, and it's what makes validation and clearing errors on edit easy:
+
+```jsx
+// AddRunForm.jsx
+const [values, setValues] = useState(emptyRunValues())
+
+<input name="name" value={values.name} onChange={handleChange} />
+```
+
+In an **uncontrolled** input, the browser owns the value and React just keeps a ref to the element. I used this for the hidden file picker for import. React never needs to know its value. It only needs to open it and read the chosen file once:
+
+```jsx
+// DataActions.jsx
+const fileInputRef = useRef(null)
+
+<button onClick={() => fileInputRef.current.click()}>Import JSON</button>
+<input ref={fileInputRef} type="file" onChange={handleFileChange} className="hidden" />
+```
+
+Rule of thumb I followed: controlled when the UI has to react to the value while the user types, uncontrolled when I only need the value (or the element) at one moment.
+
+### Why list keys matter
+
+React uses the `key` to match each item in a list between renders. If I used the array index as the key:
+
+```jsx
+{runs.map((run, index) => <RunRow key={index} run={run} />)}  // don't do this
+```
+
+then sorting or deleting would change which index each run has. React would think "row 0" is still the same row and reuse it for a different run. Anything React keeps for that row, like keyboard focus on its delete button or a half-typed value in an input, would stay at the position instead of following the run. If I tabbed to the delete button of `vit-high-lr` and then sorted, focus would end up on the delete button of whichever run moved into that spot. It also breaks `React.memo`, because every row's props change when the order changes.
+
+With a stable id, each row stays attached to its run however the list changes:
+
+```jsx
+{runs.map((run) => <RunRow key={run.id} run={run} />)}
+```
+
+That's also why imported runs get a new id. Importing the same file twice would otherwise create duplicate keys.
+
+### A note on memoization
+
+I used `React.memo`, `useCallback`, and `useMemo` around the table because every keystroke in the search box re-renders the dashboard, and the table can grow to hundreds of rows. Memoization lets rows whose props didn't change skip rendering. For small components like `StatCard` I didn't bother. Memoizing cheap components costs more (extra comparisons and harder-to-read code) than it saves.
 
 ## Babel and webpack
 
-_Added in the final docs PR._
+Browsers don't understand JSX, and older ones don't support all modern JavaScript. **Babel** is a compiler that turns JSX and new syntax into plain JavaScript that browsers can run. **webpack** is a bundler: it follows all the `import` statements, and combines the modules, CSS, and images into a few optimized files for production.
 
-## State management
+For years a React project meant configuring both yourself (or hiding them behind Create React App). This project uses **Vite** instead:
 
-_Added in the final docs PR._
+- In development, Vite serves the source files as native ES modules. The browser loads only the files it needs, so the server starts almost instantly and changes show up right away.
+- For production, Vite bundles everything with a fast bundler (Rolldown in Vite 8), including code splitting like the separate `ChartsView` chunk.
+- JSX is handled by `@vitejs/plugin-react`, so there's no Babel config to write.
+
+So Babel and webpack's jobs still get done. I just don't have to configure them.
+
+## State management today
+
+Classic Redux (hand-written action types, reducers, and a lot of boilerplate) is rarely the first choice for new apps now. Most teams split state by where it comes from:
+
+- **Server data** (things fetched from an API): **TanStack Query** handles caching, refetching, loading and error states, and retries. Putting server data into Redux meant rewriting all of that by hand.
+- **Client state** (UI and app data that lives in the browser): **Zustand** for shared state, or plain **Context** for small settings that rarely change.
+- **Large existing Redux apps**: **Redux Toolkit**, which removes most of the old boilerplate and is the official way to write Redux today.
+
+RunBoard has no server. Its data is the list of runs, which lives in the browser and is read and updated from many components. That's client state, so I used **Zustand**. It's a few lines of code, components subscribe only to the part of the store they use, and the `persist` middleware saves everything to localStorage without extra code.
+
+For the theme I used **Context** on purpose, to compare the two. The theme is one small value that almost never changes, so Context is enough. Using it for the runs would re-render every consumer on every change, which is exactly what Zustand avoids.
 
 ## Privacy
 
-RunBoard has no backend and no API keys. The only requests it makes are for its own data files in `public/data/`. All data stays in your browser.
+RunBoard has no backend, no accounts, and no API keys. The only network requests are for its own data files in `public/data`. Your runs are stored in your browser's localStorage and never leave your computer. Export to JSON if you want a backup or to move runs to another browser.
 
 ## Future improvements
 
-_Added in the final docs PR._
+- A small backend with user accounts, so runs sync across devices
+- A Python helper that logs runs straight from a training script, like `runboard.log(accuracy=91.4)`
+- Per-epoch loss and accuracy curves, not just the final numbers
+- Export charts and comparisons as images or a PDF report
+- Tags and projects, to group runs from different experiments
+
+## How I built it
+
+I built RunBoard one feature at a time, with one pull request each. The PRs are stacked: each one targets the branch of the PR before it, so every PR only shows its own changes. Review and merge them in this order:
+
+1. [Project setup, ErrorBoundary, README skeleton](https://github.com/mary270/runboard/pull/1) (merged, base setup)
+2. [Lint, test, and build on every PR](https://github.com/mary270/runboard/pull/11)
+3. [Loading data with Axios](https://github.com/mary270/runboard/pull/12)
+4. [Runs table, Zustand store, best run](https://github.com/mary270/runboard/pull/13)
+5. [Add-run form with validation](https://github.com/mary270/runboard/pull/14)
+6. [Sorting, search, and filter with useReducer](https://github.com/mary270/runboard/pull/15)
+7. [Comparing runs](https://github.com/mary270/runboard/pull/16)
+8. [Lazy-loaded charts](https://github.com/mary270/runboard/pull/17)
+9. [Export, import, and delete with a portal dialog](https://github.com/mary270/runboard/pull/18)
+10. [Theme toggle with Context](https://github.com/mary270/runboard/pull/19)
+11. [Final README](https://github.com/mary270/runboard/pull/20)
