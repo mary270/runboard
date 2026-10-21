@@ -1,0 +1,8 @@
+[
+  { "id": "mlp-baseline", "name": "MLP baseline", "family": "MLP" },
+  { "id": "resnet-18", "name": "ResNet-18", "family": "CNN" },
+  { "id": "resnet-50", "name": "ResNet-50", "family": "CNN" },
+  { "id": "efficientnet-b0", "name": "EfficientNet-B0", "family": "CNN" },
+  { "id": "convnext-tiny", "name": "ConvNeXt-Tiny", "family": "CNN" },
+  { "id": "vit-b-16", "name": "ViT-B/16", "family": "Transformer" }
+]
