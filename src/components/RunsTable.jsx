@@ -18,7 +18,16 @@ const COLUMNS = [
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' }
 
-export default function RunsTable({ runs = [], models = [], bestRunId = null, sortKey, sortDirection, onSort }) {
+export default function RunsTable({
+  runs = [],
+  models = [],
+  bestRunId = null,
+  sortKey,
+  sortDirection,
+  onSort,
+  selectedIds = [],
+  onToggleSelect,
+}) {
   const modelNames = useMemo(() => new Map(models.map((m) => [m.id, m.name])), [models])
 
   if (!runs?.length) {
@@ -30,6 +39,11 @@ export default function RunsTable({ runs = [], models = [], bestRunId = null, so
       <table className="w-full text-left text-sm whitespace-nowrap">
         <thead className="border-b border-slate-200 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
           <tr>
+            {onToggleSelect && (
+              <th scope="col" className="py-2 pl-3">
+                <span className="sr-only">Compare</span>
+              </th>
+            )}
             {COLUMNS.map((column) => {
               const isSorted = column.key === sortKey
               const canSort = column.sortable && onSort
@@ -66,6 +80,8 @@ export default function RunsTable({ runs = [], models = [], bestRunId = null, so
               run={run}
               modelName={modelNames.get(run.modelId)}
               isBest={run.id === bestRunId}
+              isSelected={selectedIds.includes(run.id)}
+              onToggleSelect={onToggleSelect}
             />
           ))}
         </tbody>
