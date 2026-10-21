@@ -14,6 +14,7 @@ When you train a model you try many settings: different learning rates, epochs, 
 - Best run highlighted automatically, with summary cards (total runs, best accuracy, best run)
 - Runs saved in your browser, so they survive a page reload
 - Sample runs on your first visit so the app is never empty
+- Add-run form with validation: clear error messages next to each field, and focus moves to the first field to fix
 
 _More features are added in later PRs._
 
@@ -86,7 +87,11 @@ _A full table mapping each concept to its files is added in the final docs PR._
 | Handling null props (`??`, optional chaining, default values, `EmptyState`) | `src/components/RunRow.jsx`, `RunsTable.jsx`, `RunsDashboard.jsx` |
 | `children` prop | `src/components/EmptyState.jsx` |
 | `useMemo` | `src/components/RunsDashboard.jsx` (best run), `RunsTable.jsx` (model name lookup) |
-| Pure, unit-tested helper | `src/utils/findBestRun.js` |
+| Pure, unit-tested helpers | `src/utils/findBestRun.js`, `src/utils/runForm.js` |
+| Controlled components (text, number, select, radio, textarea) | `src/components/AddRunForm.jsx` |
+| Component state (`useState` for form values, validation errors, form open or closed) | `src/components/AddRunForm.jsx`, `RunsDashboard.jsx` |
+| `useRef` (focus the first invalid field) | `src/components/AddRunForm.jsx` |
+| Component test for form validation | `src/components/AddRunForm.test.jsx` |
 
 ## Data files
 
