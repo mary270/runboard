@@ -20,6 +20,7 @@ When you train a model you try many settings: different learning rates, epochs, 
 - Charts view: accuracy by run, and accuracy vs learning rate on a log scale (plain SVG, no chart library, loaded only when opened)
 - Export your runs to a JSON file and import them back (invalid entries are skipped and counted)
 - Delete one run or all runs, with a confirmation dialog (Escape to close, focus kept inside the dialog)
+- Light, dark, or system theme, remembered between visits, and a layout that works from phone to desktop
 
 _More features are added in later PRs._
 
@@ -69,6 +70,7 @@ Then open the URL shown in the terminal (usually http://localhost:5173).
 src/
   api/          Shared Axios client for loading data files
   components/   Small, reusable UI components
+  context/      React Context providers (theme)
   hooks/        Custom React hooks
   store/        Zustand store for app-wide state
   utils/        Pure helper functions (easy to unit test)
@@ -97,6 +99,7 @@ _A full table mapping each concept to its files is added in the final docs PR._
 | Code splitting (`React.lazy` + `Suspense`, wrapped in `ErrorBoundary`) | `src/components/RunsDashboard.jsx`, `ChartsView.jsx` |
 | Uncontrolled components with `useRef` (hidden file input and download link) | `src/components/DataActions.jsx` |
 | Portals (`createPortal`), focus management, Escape to close | `src/components/ConfirmDialog.jsx` |
+| Context API (theme), contrasted with Zustand for the runs | `src/context/ThemeContext.js`, `ThemeProvider.jsx`, `src/components/ThemeToggle.jsx` |
 | Controlled components (text, number, select, radio, textarea) | `src/components/AddRunForm.jsx` |
 | Component state (`useState` for form values, validation errors, form open or closed) | `src/components/AddRunForm.jsx`, `RunsDashboard.jsx` |
 | `useRef` (focus the first invalid field) | `src/components/AddRunForm.jsx` |

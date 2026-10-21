@@ -1,1 +1,5 @@
 @import 'tailwindcss';
+
+/* dark: utilities follow the .dark class that ThemeProvider sets on <html>,
+   instead of only the operating system setting. */
+@custom-variant dark (&:where(.dark, .dark *));
