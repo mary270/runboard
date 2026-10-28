@@ -27,6 +27,13 @@ const useRunsStore = create((set) => ({
     return saved
   },
 
+  // Returns the backend's answer, so the caller can say what was imported and skipped.
+  importRuns: async (projectId, runs) => {
+    const result = await runsApi.importRuns(projectId, runs)
+    set((state) => ({ runs: [...state.runs, ...result.created] }))
+    return result
+  },
+
   deleteRun: async (id) => {
     await runsApi.deleteRun(id)
     set((state) => ({ runs: state.runs.filter((run) => run.id !== id) }))

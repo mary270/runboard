@@ -43,8 +43,12 @@ export function toRun(data) {
 
 // The app's run (from the add-run form) as the JSON the API expects.
 export function toApiRun(run) {
+  return { project: Number(run.projectId), ...toApiRunFields(run) }
+}
+
+// The same, without the project: an import sends the project once for all its runs.
+function toApiRunFields(run) {
   return {
-    project: Number(run.projectId),
     ml_model: Number(run.modelId),
     name: run.name,
     optimizer: run.optimizer,
@@ -102,3 +106,10 @@ export const createProject = (name, dataset) =>
 export const createRun = (run) => api.post('runs/', toApiRun(run)).then((response) => toRun(response.data))
 
 export const deleteRun = (id) => api.delete(`runs/${id}/`)
+
+// Sends many runs to one project in one request. The backend checks each run and skips the
+// ones that break a rule: { created: [runs], skipped: [{ index, name, errors }] }.
+export const importRuns = (projectId, runs) =>
+  api
+    .post('runs/import/', { project: Number(projectId), runs: runs.map(toApiRunFields) })
+    .then((response) => ({ created: response.data.created.map(toRun), skipped: response.data.skipped }))

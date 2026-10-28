@@ -1,5 +1,15 @@
 import api from './http.js'
-import { createProject, createRun, deleteRun, fetchAll, runFormErrors, toApiRun, toModel, toRun } from './runs.js'
+import {
+  createProject,
+  createRun,
+  deleteRun,
+  fetchAll,
+  importRuns,
+  runFormErrors,
+  toApiRun,
+  toModel,
+  toRun,
+} from './runs.js'
 
 vi.mock('./http.js', () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }))
 
@@ -90,6 +100,22 @@ describe('runs API', () => {
 
     expect(api.post).toHaveBeenCalledWith('projects/', { name: 'Fresh', dataset: 'digits' })
     expect(project).toEqual({ id: '9', name: 'Fresh', dataset: 'digits', owner: 'maryam' })
+  })
+
+  it('imports many runs into one project, in one request', async () => {
+    const skipped = [{ index: 1, name: 'dup', errors: { name: ['Taken.'] } }]
+    api.post.mockResolvedValue({ data: { created: [apiRun], skipped } })
+    const fileRun = { name: 'mlp-32-adam', modelId: '2', optimizer: 'adam', learningRate: 0.01, batchSize: 32, epochs: 32, accuracy: 98.67, loss: null, notes: null }
+
+    const result = await importRuns('4', [fileRun])
+
+    const [url, body] = api.post.mock.calls[0]
+    expect(url).toBe('runs/import/')
+    expect(body.project).toBe(4)
+    expect(body.runs[0]).toMatchObject({ ml_model: 2, name: 'mlp-32-adam', learning_rate: 0.01 })
+    expect(body.runs[0]).not.toHaveProperty('project')
+    expect(result.created[0].modelId).toBe('2')
+    expect(result.skipped).toEqual(skipped)
   })
 
   it('deletes a run by id', async () => {

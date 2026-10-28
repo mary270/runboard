@@ -19,7 +19,7 @@ Tools like Weights & Biases solve this, but they need an account and have to be 
 - Sort by clicking a column header, search run names and notes, and filter by model
 - Tick 2 or more runs to compare them side by side. Settings that differ are highlighted and the best accuracy and loss are marked
 - Charts: accuracy for each run, and accuracy against learning rate on a log scale
-- Export runs to a JSON file
+- Export runs to a JSON file, and import a file into one of your projects. The file names each run's model ("MLP 64") rather than its database id, so it works on another account or server. The backend checks every imported run like a new one and the app says which were skipped and why (an unknown model, a name already in the project, a batch size bigger than the dataset)
 - Delete one run or all your runs, with a confirmation dialog
 - Light, dark, or system theme
 - Works on phone and desktop
