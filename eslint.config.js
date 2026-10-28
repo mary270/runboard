@@ -31,4 +31,11 @@ export default defineConfig([
       globals: { ...globals.browser, ...globals.vitest },
     },
   },
+  // Config files run in Node (they read process.env), not in the browser.
+  {
+    files: ['*.config.js'],
+    languageOptions: {
+      globals: { ...globals.node },
+    },
+  },
 ])
