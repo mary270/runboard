@@ -1,8 +1,13 @@
 // Reads the runs from the Zustand store and passes them down as props to stateless
-// components. Adding and deleting go to the backend through the store's actions. The table's view options (search, model filter, sort) are managed by a
-// reducer, and useMemo recomputes the visible rows only when the runs or view change.
+// components. Adding and deleting go to the backend through the store's actions. The
+// table's view options (search, model filter, sort) are managed by a reducer, and useMemo
+// recomputes the visible rows only when the runs or view change.
+// The buttons follow the user's role: a Reviewer sees everyone's runs but gets no Add,
+// New project, or Delete buttons. The backend refuses those anyway; hiding them only
+// avoids offering what would fail.
 import { lazy, Suspense, useCallback, useMemo, useReducer, useState } from 'react'
 import useRunsStore from '../store/useRunsStore.js'
+import { useAuth } from '../context/AuthContext.js'
 import { apiErrors } from '../api/errors.js'
 import { runFormErrors } from '../api/runs.js'
 import findBestRun from '../utils/findBestRun.js'
@@ -17,7 +22,9 @@ import ErrorBoundary from './ErrorBoundary.jsx'
 import ErrorState from './ErrorState.jsx'
 import LoadingState from './LoadingState.jsx'
 import DataActions from './DataActions.jsx'
+import NewProjectForm from './NewProjectForm.jsx'
 import ConfirmDialog from './ConfirmDialog.jsx'
+import { primaryButtonClass, secondaryButtonClass } from '../utils/formStyles.js'
 
 // Concept: code splitting. The charts are a separate chunk, downloaded on first use.
 const ChartsView = lazy(() => import('./ChartsView.jsx'))
@@ -27,13 +34,17 @@ const DISPLAYS = [
   { id: 'charts', label: 'Charts' },
 ]
 
-// projects: the user's own projects, the only ones a run can be added to.
-export default function RunsDashboard({ models = [], projects = [] }) {
+export default function RunsDashboard({ models = [], datasets = [] }) {
+  const { user } = useAuth()
+  const { permissions } = user
   const runs = useRunsStore((state) => state.runs)
+  const projects = useRunsStore((state) => state.projects)
   const addRun = useRunsStore((state) => state.addRun)
+  const addProject = useRunsStore((state) => state.addProject)
   const deleteRun = useRunsStore((state) => state.deleteRun)
   const deleteRuns = useRunsStore((state) => state.deleteRuns)
-  const [isAdding, setIsAdding] = useState(false)
+  // Which form is open: 'run', 'project', or null.
+  const [openForm, setOpenForm] = useState(null)
   const [deleteError, setDeleteError] = useState(null)
   const [view, dispatch] = useReducer(viewReducer, initialViewState)
   const [selectedIds, setSelectedIds] = useState([])
@@ -72,6 +83,11 @@ export default function RunsDashboard({ models = [], projects = [] }) {
 
   // Only the runs this user may delete (their own). The backend checks this too.
   const editableIds = useMemo(() => runs.filter((run) => run.canEdit).map((run) => run.id), [runs])
+  // A run can only be added to one of your own projects.
+  const ownProjects = useMemo(
+    () => projects.filter((project) => project.owner === user.username),
+    [projects, user.username],
+  )
 
   async function handleConfirmDelete() {
     const request = pendingDelete
@@ -97,7 +113,14 @@ export default function RunsDashboard({ models = [], projects = [] }) {
     } catch (error) {
       throw runFormErrors(error)
     }
-    setIsAdding(false)
+    setOpenForm(null)
+  }
+
+  // NewProjectForm waits for this, and shows the error itself if it throws. After a new
+  // project, the run form opens, since adding a run is usually why it was made.
+  async function handleCreateProject(name, dataset) {
+    await addProject(name, dataset)
+    setOpenForm(permissions.addRun ? 'run' : null)
   }
 
   const noMatches = runs.length > 0 && visibleRuns.length === 0 && isFiltered(view)
@@ -129,16 +152,28 @@ export default function RunsDashboard({ models = [], projects = [] }) {
             ))}
           </div>
         </div>
-        {!isAdding && (
-          <button
-            type="button"
-            onClick={() => setIsAdding(true)}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-          >
-            + Add run
-          </button>
+        {openForm === null && (
+          <div className="flex gap-2">
+            {permissions.addProject && (
+              <button type="button" onClick={() => setOpenForm('project')} className={secondaryButtonClass}>
+                + New project
+              </button>
+            )}
+            {permissions.addRun && (
+              <button type="button" onClick={() => setOpenForm('run')} className={primaryButtonClass}>
+                + Add run
+              </button>
+            )}
+          </div>
         )}
       </div>
+
+      {!permissions.addRun && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+          You're a {user.role ?? 'viewer'}: you can see {permissions.viewAllRuns ? "everyone's" : 'these'} runs, but not
+          add, change, or delete them.
+        </p>
+      )}
 
       <DataActions runs={runs} onClearAll={editableIds.length > 0 ? () => setPendingDelete({ type: 'all' }) : undefined} />
 
@@ -148,20 +183,20 @@ export default function RunsDashboard({ models = [], projects = [] }) {
         </p>
       )}
 
-      {isAdding &&
-        (projects.length > 0 ? (
-          <AddRunForm models={models} projects={projects} onSubmit={handleAdd} onCancel={() => setIsAdding(false)} />
+      {openForm === 'project' && (
+        <NewProjectForm datasets={datasets} onSubmit={handleCreateProject} onCancel={() => setOpenForm(null)} />
+      )}
+
+      {openForm === 'run' &&
+        (ownProjects.length > 0 ? (
+          <AddRunForm models={models} projects={ownProjects} onSubmit={handleAdd} onCancel={() => setOpenForm(null)} />
         ) : (
           <EmptyState
             title="No projects yet"
-            message="A run belongs to a project. Create a project on the RunBoard website first, or train runs with python manage.py train_runs."
+            message="A run belongs to a project. Make your first project, then add the run to it."
           >
-            <button
-              type="button"
-              onClick={() => setIsAdding(false)}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:border-slate-700 dark:hover:bg-slate-800"
-            >
-              Close
+            <button type="button" onClick={() => setOpenForm('project')} className={primaryButtonClass}>
+              + New project
             </button>
           </EmptyState>
         ))}
@@ -229,13 +264,14 @@ export default function RunsDashboard({ models = [], projects = [] }) {
         <RunsTable
           runs={visibleRuns}
           models={models}
+          showOwner={permissions.viewAllRuns}
           bestRunId={bestRun?.id}
           sortKey={view.sortKey}
           sortDirection={view.sortDirection}
           onSort={handleSort}
           selectedIds={selectedIds}
           onToggleSelect={handleToggleSelect}
-          onDelete={handleRequestDelete}
+          onDelete={editableIds.length > 0 ? handleRequestDelete : undefined}
         />
       )}
 

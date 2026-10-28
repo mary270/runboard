@@ -1,5 +1,6 @@
-// Concept: global state without Redux. A Zustand store holds the runs, so the table, the
-// charts, the compare panel, and the stat cards all read the same list.
+// Concept: global state without Redux. A Zustand store holds the runs and the projects, so
+// the table, the charts, the compare panel, the stat cards, and the forms all read the same
+// lists.
 //
 // The runs now live in the Django backend. The store keeps the copy this page shows: it is
 // filled by useAppData, and each action changes the backend first and the copy only when
@@ -9,8 +10,16 @@ import * as runsApi from '../api/runs.js'
 
 const useRunsStore = create((set) => ({
   runs: [],
+  projects: [],
 
   setRuns: (runs) => set({ runs }),
+  setProjects: (projects) => set({ projects }),
+
+  addProject: async (name, dataset) => {
+    const saved = await runsApi.createProject(name, dataset)
+    set((state) => ({ projects: [...state.projects, saved] }))
+    return saved
+  },
 
   addRun: async (run) => {
     const saved = await runsApi.createRun(run)

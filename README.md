@@ -11,6 +11,8 @@ Tools like Weights & Biases solve this, but they need an account and have to be 
 ## Features
 
 - Log in, sign up, and log out with your RunBoard account (the [Django backend](https://github.com/mary270/runboard-backend)). Your name and role show in the header
+- Roles: a Researcher adds and deletes their own runs and projects. A Reviewer sees everyone's runs, with an Owner column, and gets no Add, New project, or Delete buttons. The backend enforces the same rules; the buttons just follow them
+- Create a project (a name and a dataset) from the app, so a new account can add its first run straight away
 - Runs table with model, optimizer, learning rate, batch size, epochs, accuracy, and loss
 - The best run is highlighted automatically, with summary cards for total runs, best accuracy, and best run
 - Add a run through a form with validation. Errors show under each field and focus jumps to the first one to fix
@@ -133,7 +135,7 @@ Each key file in `src` starts with a short comment naming the concept it shows.
 | Handling null props | Missing loss or notes show as "—", default parameter values everywhere, `?.` and `??`, `EmptyState` when a list is empty, and imported files with missing fields |
 | Ajax with Axios | `src/api/http.js`: the Django API instance, which sends the CSRF token from the `csrftoken` cookie in the `X-CSRFToken` header, and an interceptor that sends you back to the login page on a 401. `src/api/runs.js` and `src/hooks/useAppData.js`: the models, projects, and runs load in parallel with `Promise.all`, following the API's pages,, with loading, error, and Retry states, and `AbortController` cancels the requests on unmount |
 | `useReducer` | `src/utils/runsView.js`: search, model filter, sort, and reset are actions on one reducer |
-| Context API | `src/context/`: the theme, used by `ThemeToggle.jsx` without passing props, and the login (`AuthProvider`), used by `App.jsx`, `LoginPage.jsx`, and `UserMenu.jsx` |
+| Context API | `src/context/`: the theme, used by `ThemeToggle.jsx` without passing props, and the login (`AuthProvider`), used by `App.jsx`, `LoginPage.jsx`, `UserMenu.jsx`, and `RunsDashboard.jsx` (which buttons the user's role allows) |
 | Global state without Redux | `src/store/useRunsStore.js` (Zustand). Its actions save to the backend first and change the list only when that worked |
 | Performance | `React.memo` on `RunRow`, `useCallback` for handlers passed to rows, `useMemo` for the filtered and sorted list |
 | Code splitting | `RunsDashboard.jsx` loads `ChartsView.jsx` with `React.lazy` and `Suspense`. It is built as a separate file and only downloaded when you open Charts |

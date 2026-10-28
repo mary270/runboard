@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import useAppData from './hooks/useAppData.js'
 import useRunsStore from './store/useRunsStore.js'
 import LoadingState from './components/LoadingState.jsx'
@@ -41,22 +41,20 @@ export default function App() {
   )
 }
 
-// What a signed-in user sees: their runs, models, and projects from the backend.
+// What a signed-in user sees: the runs, models, projects, and datasets from the backend.
 function Dashboard() {
-  const { user } = useAuth()
   const { status, data, retry } = useAppData()
   const setRuns = useRunsStore((state) => state.setRuns)
+  const setProjects = useRunsStore((state) => state.setProjects)
 
-  // The loaded runs go into the store, where adding and deleting keep them up to date.
+  // The loaded runs and projects go into the store, where adding and deleting keep them
+  // up to date.
   useEffect(() => {
-    if (status === 'success') setRuns(data.runs)
-  }, [status, data, setRuns])
-
-  // A run can only be added to one of your own projects.
-  const ownProjects = useMemo(
-    () => (data ? data.projects.filter((project) => project.owner === user.username) : []),
-    [data, user.username],
-  )
+    if (status === 'success') {
+      setRuns(data.runs)
+      setProjects(data.projects)
+    }
+  }, [status, data, setRuns, setProjects])
 
   return (
     <>
@@ -68,7 +66,7 @@ function Dashboard() {
 
       {status === 'loading' && <LoadingState message="Loading your runs…" />}
       {status === 'error' && <ErrorState title="Couldn't load your runs" onRetry={retry} />}
-      {status === 'success' && <RunsDashboard models={data.models} projects={ownProjects} />}
+      {status === 'success' && <RunsDashboard models={data.models} datasets={data.datasets} />}
     </>
   )
 }
