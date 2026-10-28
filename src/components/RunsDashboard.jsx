@@ -1,8 +1,10 @@
 // Reads the runs from the Zustand store and passes them down as props to stateless
-// components. The table's view options (search, model filter, sort) are managed by a
+// components. Adding and deleting go to the backend through the store's actions. The table's view options (search, model filter, sort) are managed by a
 // reducer, and useMemo recomputes the visible rows only when the runs or view change.
 import { lazy, Suspense, useCallback, useMemo, useReducer, useState } from 'react'
 import useRunsStore from '../store/useRunsStore.js'
+import { apiErrors } from '../api/errors.js'
+import { runFormErrors } from '../api/runs.js'
 import findBestRun from '../utils/findBestRun.js'
 import { applyView, initialViewState, isFiltered, viewReducer } from '../utils/runsView.js'
 import StatCard from './StatCard.jsx'
@@ -25,13 +27,14 @@ const DISPLAYS = [
   { id: 'charts', label: 'Charts' },
 ]
 
-export default function RunsDashboard({ models = [] }) {
+// projects: the user's own projects, the only ones a run can be added to.
+export default function RunsDashboard({ models = [], projects = [] }) {
   const runs = useRunsStore((state) => state.runs)
   const addRun = useRunsStore((state) => state.addRun)
-  const importRuns = useRunsStore((state) => state.importRuns)
   const deleteRun = useRunsStore((state) => state.deleteRun)
-  const clearRuns = useRunsStore((state) => state.clearRuns)
+  const deleteRuns = useRunsStore((state) => state.deleteRuns)
   const [isAdding, setIsAdding] = useState(false)
+  const [deleteError, setDeleteError] = useState(null)
   const [view, dispatch] = useReducer(viewReducer, initialViewState)
   const [selectedIds, setSelectedIds] = useState([])
   const [isComparing, setIsComparing] = useState(false)
@@ -67,19 +70,33 @@ export default function RunsDashboard({ models = [] }) {
   const handleRequestDelete = useCallback((run) => setPendingDelete({ type: 'one', run }), [])
   const handleCancelDelete = useCallback(() => setPendingDelete(null), [])
 
-  function handleConfirmDelete() {
-    if (pendingDelete?.type === 'one') {
-      deleteRun(pendingDelete.run.id)
-      setSelectedIds((ids) => ids.filter((id) => id !== pendingDelete.run.id))
-    } else {
-      clearRuns()
-      clearSelection()
-    }
+  // Only the runs this user may delete (their own). The backend checks this too.
+  const editableIds = useMemo(() => runs.filter((run) => run.canEdit).map((run) => run.id), [runs])
+
+  async function handleConfirmDelete() {
+    const request = pendingDelete
     setPendingDelete(null)
+    setDeleteError(null)
+    try {
+      if (request?.type === 'one') {
+        await deleteRun(request.run.id)
+        setSelectedIds((ids) => ids.filter((id) => id !== request.run.id))
+      } else {
+        await deleteRuns(editableIds)
+        clearSelection()
+      }
+    } catch (error) {
+      setDeleteError(apiErrors(error).form)
+    }
   }
 
-  function handleAdd(run) {
-    addRun(run)
+  // AddRunForm waits for this. On a refusal it throws the errors, keyed by form field.
+  async function handleAdd(run) {
+    try {
+      await addRun(run)
+    } catch (error) {
+      throw runFormErrors(error)
+    }
     setIsAdding(false)
   }
 
@@ -123,9 +140,31 @@ export default function RunsDashboard({ models = [] }) {
         )}
       </div>
 
-      <DataActions runs={runs} onImport={importRuns} onClearAll={() => setPendingDelete({ type: 'all' })} />
+      <DataActions runs={runs} onClearAll={editableIds.length > 0 ? () => setPendingDelete({ type: 'all' }) : undefined} />
 
-      {isAdding && <AddRunForm models={models} onSubmit={handleAdd} onCancel={() => setIsAdding(false)} />}
+      {deleteError && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+          {deleteError}
+        </p>
+      )}
+
+      {isAdding &&
+        (projects.length > 0 ? (
+          <AddRunForm models={models} projects={projects} onSubmit={handleAdd} onCancel={() => setIsAdding(false)} />
+        ) : (
+          <EmptyState
+            title="No projects yet"
+            message="A run belongs to a project. Create a project on the RunBoard website first, or train runs with python manage.py train_runs."
+          >
+            <button
+              type="button"
+              onClick={() => setIsAdding(false)}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600 dark:border-slate-700 dark:hover:bg-slate-800"
+            >
+              Close
+            </button>
+          </EmptyState>
+        ))}
 
       {runs.length > 0 && (
         <RunsToolbar
@@ -205,8 +244,8 @@ export default function RunsDashboard({ models = [] }) {
         title={pendingDelete?.type === 'one' ? `Delete "${pendingDelete.run.name}"?` : 'Delete all runs?'}
         message={
           pendingDelete?.type === 'one'
-            ? "This run will be removed from this browser. This can't be undone."
-            : `All ${runs.length} runs will be removed from this browser. Export them first if you want a backup.`
+            ? "This run will be deleted from RunBoard. This can't be undone."
+            : `All ${editableIds.length} of your runs will be deleted from RunBoard. Export them first if you want a backup.`
         }
         confirmLabel={pendingDelete?.type === 'one' ? 'Delete run' : 'Delete all'}
         onConfirm={handleConfirmDelete}

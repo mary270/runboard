@@ -2,14 +2,25 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import AddRunForm from './AddRunForm.jsx'
 
 const models = [
-  { id: 'resnet-50', name: 'ResNet-50', family: 'CNN' },
-  { id: 'vit-b-16', name: 'ViT-B/16', family: 'Transformer' },
+  { id: '1', name: 'MLP 32', family: '1 hidden layer' },
+  { id: '2', name: 'MLP 128-64', family: '2 hidden layers' },
+]
+const projects = [
+  { id: '7', name: 'Digits baseline', dataset: 'digits' },
+  { id: '8', name: 'Breast cancer baseline', dataset: 'breast-cancer' },
 ]
 
-function renderForm() {
-  const onSubmit = vi.fn()
-  render(<AddRunForm models={models} onSubmit={onSubmit} onCancel={() => {}} />)
+function renderForm(onSubmit = vi.fn()) {
+  render(<AddRunForm models={models} projects={projects} onSubmit={onSubmit} onCancel={() => {}} />)
   return onSubmit
+}
+
+function fillValidRun() {
+  type('Run name', 'mlp-64-sgd')
+  type('Learning rate', '0.01')
+  type('Batch size', '16')
+  type('Epochs', '30')
+  type('Accuracy (%)', '92.3')
 }
 
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
@@ -37,7 +48,8 @@ describe('AddRunForm', () => {
   it('submits a parsed run when every required field is valid', () => {
     const onSubmit = renderForm()
     type('Run name', 'vit-long')
-    fireEvent.change(screen.getByLabelText('Model'), { target: { value: 'vit-b-16' } })
+    fireEvent.change(screen.getByLabelText('Project'), { target: { value: '8' } })
+    fireEvent.change(screen.getByLabelText('Model'), { target: { value: '2' } })
     fireEvent.click(screen.getByLabelText('SGD'))
     type('Learning rate', '0.0001')
     type('Batch size', '16')
@@ -47,7 +59,8 @@ describe('AddRunForm', () => {
 
     expect(onSubmit).toHaveBeenCalledWith({
       name: 'vit-long',
-      modelId: 'vit-b-16',
+      projectId: '8',
+      modelId: '2',
       optimizer: 'sgd',
       learningRate: 0.0001,
       batchSize: 16,
@@ -56,5 +69,31 @@ describe('AddRunForm', () => {
       loss: null,
       notes: null,
     })
+  })
+
+  it("shows the backend's errors next to their fields and keeps the form open", async () => {
+    renderForm(vi.fn().mockRejectedValue({ name: 'Run with this Project and Name already exists.' }))
+    fillValidRun()
+    fireEvent.click(screen.getByRole('button', { name: 'Save run' }))
+
+    expect(await screen.findByText('Run with this Project and Name already exists.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Run name')).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Save run' })).toBeEnabled()
+  })
+
+  it('shows an error about the whole form at the top', async () => {
+    renderForm(vi.fn().mockRejectedValue({ form: 'Cannot reach the server.' }))
+    fillValidRun()
+    fireEvent.click(screen.getByRole('button', { name: 'Save run' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach the server.')
+  })
+
+  it('disables Save while the run is being saved', async () => {
+    renderForm(vi.fn().mockReturnValue(new Promise(() => {})))
+    fillValidRun()
+    fireEvent.click(screen.getByRole('button', { name: 'Save run' }))
+
+    expect(await screen.findByRole('button', { name: 'Saving…' })).toBeDisabled()
   })
 })

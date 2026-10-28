@@ -17,12 +17,11 @@ Tools like Weights & Biases solve this, but they need an account and have to be 
 - Sort by clicking a column header, search run names and notes, and filter by model
 - Tick 2 or more runs to compare them side by side. Settings that differ are highlighted and the best accuracy and loss are marked
 - Charts: accuracy for each run, and accuracy against learning rate on a log scale
-- Export runs to a JSON file and import them back (bad entries are skipped and counted)
-- Delete one run or all runs, with a confirmation dialog
+- Export runs to a JSON file
+- Delete one run or all your runs, with a confirmation dialog
 - Light, dark, or system theme
 - Works on phone and desktop
-- Sample runs load on the first visit so the app isn't empty
-- Runs are saved in the browser, so they are still there after a reload
+- Your runs, models, and projects come from the backend, so they are the same on every device. Adding or deleting a run saves it there, and the backend's own checks (a name used twice in a project, a batch size bigger than the dataset) show next to the field
 
 ## Screenshots
 
@@ -57,7 +56,7 @@ Tools like Weights & Biases solve this, but they need an account and have to be 
 | React 19 | The main thing I wanted to practise. Components, hooks, and one-way data flow fit this kind of UI well |
 | Vite | Starts in under a second and needs no Babel or webpack config (more on that below) |
 | Tailwind CSS 4 | Styles live next to the markup, so each component is self-contained. Dark mode is built in |
-| Zustand | Global state for the runs with very little code, plus a `persist` middleware that saves to localStorage |
+| Zustand | Global state for the runs with very little code. It holds the page's copy of the runs from the backend |
 | Axios | Loads the JSON data files. One shared instance keeps the base URL and timeout in one place, and it supports `AbortController` |
 | ESLint | Catches mistakes early, especially breaking the Rules of Hooks. A GitHub Actions check runs lint, tests, and the build on every pull request |
 | Vitest + React Testing Library | Vitest uses the same Vite setup so there's nothing extra to configure. Testing Library makes me test what the user sees instead of component internals |
@@ -95,11 +94,9 @@ One thing I ran into on Windows: if the page shows "Couldn't load data" or loses
 ## Folder structure
 
 ```
-public/
-  data/          JSON files loaded at runtime (model list and sample runs)
 src/
-  api/           Axios instances: data files (client.js) and the Django API (http.js), the login
-                 calls (auth.js), and turning API errors into form messages (errors.js)
+  api/           The Django API: the Axios instance (http.js), login calls (auth.js), runs,
+                 models, and projects (runs.js), and API errors as form messages (errors.js)
   components/    UI components, one job each
   context/       Theme and login (AuthProvider) contexts and providers
   hooks/         Custom hooks (useAppData)
@@ -134,10 +131,10 @@ Each key file in `src` starts with a short comment naming the concept it shows.
 | Lists with `map` | Table rows and headers, form options, compare table (fields × runs), chart bars and points, theme buttons |
 | List keys | Every list uses a stable id (`run.id`, `model.id`, a field key). Never the array index |
 | Handling null props | Missing loss or notes show as "—", default parameter values everywhere, `?.` and `??`, `EmptyState` when a list is empty, and imported files with missing fields |
-| Ajax with Axios | `src/api/http.js`: the Django API instance, which sends the CSRF token from the `csrftoken` cookie in the `X-CSRFToken` header, and an interceptor that sends you back to the login page on a 401. `src/api/client.js` and `src/hooks/useAppData.js`: both data files load in parallel with `Promise.all`, with loading, error, and Retry states, and `AbortController` cancels the requests on unmount |
+| Ajax with Axios | `src/api/http.js`: the Django API instance, which sends the CSRF token from the `csrftoken` cookie in the `X-CSRFToken` header, and an interceptor that sends you back to the login page on a 401. `src/api/runs.js` and `src/hooks/useAppData.js`: the models, projects, and runs load in parallel with `Promise.all`, following the API's pages,, with loading, error, and Retry states, and `AbortController` cancels the requests on unmount |
 | `useReducer` | `src/utils/runsView.js`: search, model filter, sort, and reset are actions on one reducer |
 | Context API | `src/context/`: the theme, used by `ThemeToggle.jsx` without passing props, and the login (`AuthProvider`), used by `App.jsx`, `LoginPage.jsx`, and `UserMenu.jsx` |
-| Global state without Redux | `src/store/useRunsStore.js` (Zustand with `persist`) |
+| Global state without Redux | `src/store/useRunsStore.js` (Zustand). Its actions save to the backend first and change the list only when that worked |
 | Performance | `React.memo` on `RunRow`, `useCallback` for handlers passed to rows, `useMemo` for the filtered and sorted list |
 | Code splitting | `RunsDashboard.jsx` loads `ChartsView.jsx` with `React.lazy` and `Suspense`. It is built as a separate file and only downloaded when you open Charts |
 | Portals | `ConfirmDialog.jsx` renders into `document.body` with `createPortal`. Focus moves into it, Tab stays inside, and Escape closes it |
@@ -239,17 +236,16 @@ Classic Redux (hand-written action types, reducers, and a lot of boilerplate) is
 - **Client state** (UI and app data that lives in the browser): **Zustand** for shared state, or plain **Context** for small settings that rarely change.
 - **Large existing Redux apps**: **Redux Toolkit**, which removes most of the old boilerplate and is the official way to write Redux today.
 
-RunBoard has no server. Its data is the list of runs, which lives in the browser and is read and updated from many components. That's client state, so I used **Zustand**. It's a few lines of code, components subscribe only to the part of the store they use, and the `persist` middleware saves everything to localStorage without extra code.
+At first RunBoard had no server, and its runs were client state in **Zustand** with the `persist` middleware (localStorage). Now the runs come from the Django backend, so they are server data. I kept Zustand as the page's copy of that data: `useAppData` loads it, and the store's actions call the API and update the list only when the backend accepted the change. With more server data (caching, refetching after a change elsewhere), **TanStack Query** would be the next step.
 
 For the theme I used **Context** on purpose, to compare the two. The theme is one small value that almost never changes, so Context is enough. Using it for the runs would re-render every consumer on every change, which is exactly what Zustand avoids.
 
 ## Privacy
 
-RunBoard has no backend, no accounts, and no API keys. The only network requests are for its own data files in `public/data`. Your runs are stored in your browser's localStorage and never leave your computer. Export to JSON if you want a backup or to move runs to another browser.
+Your runs are stored by the RunBoard backend, under your account. You only see your own runs, unless your role is Reviewer or Admin. The app sends nothing anywhere else, and keeps no API keys: it logs in with Django's session cookie. Only the theme choice is kept in the browser.
 
 ## Future improvements
 
-- A small backend with user accounts, so runs sync across devices
 - A Python helper that logs runs straight from a training script, like `runboard.log(accuracy=91.4)`
 - Per-epoch loss and accuracy curves, not just the final numbers
 - Export charts and comparisons as images or a PDF report

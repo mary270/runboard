@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import useAppData from './hooks/useAppData.js'
 import useRunsStore from './store/useRunsStore.js'
 import LoadingState from './components/LoadingState.jsx'
@@ -35,21 +35,28 @@ export default function App() {
       </main>
 
       <footer className="border-t border-slate-200 py-4 text-center text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
-        Your runs are saved in this browser only.
+        Your runs are saved in RunBoard, on the Django backend.
       </footer>
     </div>
   )
 }
 
-// What a signed-in user sees. The runs still come from this browser; the next PR loads
-// them from the backend instead.
+// What a signed-in user sees: their runs, models, and projects from the backend.
 function Dashboard() {
+  const { user } = useAuth()
   const { status, data, retry } = useAppData()
-  const seedRuns = useRunsStore((state) => state.seedRuns)
+  const setRuns = useRunsStore((state) => state.setRuns)
 
+  // The loaded runs go into the store, where adding and deleting keep them up to date.
   useEffect(() => {
-    if (status === 'success') seedRuns(data.sampleRuns)
-  }, [status, data, seedRuns])
+    if (status === 'success') setRuns(data.runs)
+  }, [status, data, setRuns])
+
+  // A run can only be added to one of your own projects.
+  const ownProjects = useMemo(
+    () => (data ? data.projects.filter((project) => project.owner === user.username) : []),
+    [data, user.username],
+  )
 
   return (
     <>
@@ -59,9 +66,9 @@ function Dashboard() {
         what changed between experiments.
       </p>
 
-      {status === 'loading' && <LoadingState message="Loading sample runs…" />}
-      {status === 'error' && <ErrorState onRetry={retry} />}
-      {status === 'success' && <RunsDashboard models={data.models} />}
+      {status === 'loading' && <LoadingState message="Loading your runs…" />}
+      {status === 'error' && <ErrorState title="Couldn't load your runs" onRetry={retry} />}
+      {status === 'success' && <RunsDashboard models={data.models} projects={ownProjects} />}
     </>
   )
 }

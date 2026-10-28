@@ -1,16 +1,17 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import client from '../api/client.js'
+import { fetchModels, fetchProjects, fetchRuns } from '../api/runs.js'
 import useAppData from './useAppData.js'
 
-vi.mock('../api/client.js', () => ({ default: { get: vi.fn() } }))
+vi.mock('../api/runs.js', () => ({ fetchModels: vi.fn(), fetchProjects: vi.fn(), fetchRuns: vi.fn() }))
 
-const models = [{ id: 'resnet-50', name: 'ResNet-50', family: 'CNN' }]
-const sampleRuns = [{ id: 'run-001', name: 'baseline' }]
+const models = [{ id: '1', name: 'MLP 32', family: '1 hidden layer' }]
+const projects = [{ id: '7', name: 'Digits baseline', dataset: 'digits', owner: 'maryam' }]
+const runs = [{ id: 40, name: 'mlp-32-adam' }]
 
 function mockSuccess() {
-  client.get.mockImplementation((url) =>
-    Promise.resolve({ data: url === 'models.json' ? models : sampleRuns }),
-  )
+  fetchModels.mockResolvedValue(models)
+  fetchProjects.mockResolvedValue(projects)
+  fetchRuns.mockResolvedValue(runs)
 }
 
 describe('useAppData', () => {
@@ -18,19 +19,21 @@ describe('useAppData', () => {
     vi.resetAllMocks()
   })
 
-  it('loads both data files in parallel', async () => {
+  it('loads the models, projects, and runs in parallel', async () => {
     mockSuccess()
     const { result } = renderHook(() => useAppData())
 
     expect(result.current.status).toBe('loading')
     await waitFor(() => expect(result.current.status).toBe('success'))
-    expect(result.current.data).toEqual({ models, sampleRuns })
-    expect(client.get).toHaveBeenCalledWith('models.json', expect.objectContaining({ signal: expect.any(AbortSignal) }))
-    expect(client.get).toHaveBeenCalledWith('sample-runs.json', expect.objectContaining({ signal: expect.any(AbortSignal) }))
+    expect(result.current.data).toEqual({ models, projects, runs })
+    for (const fetcher of [fetchModels, fetchProjects, fetchRuns]) {
+      expect(fetcher).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) })
+    }
   })
 
   it('shows an error and recovers on retry', async () => {
-    client.get.mockRejectedValue(new Error('Network Error'))
+    mockSuccess()
+    fetchRuns.mockRejectedValue(new Error('Network Error'))
     const { result } = renderHook(() => useAppData())
     await waitFor(() => expect(result.current.status).toBe('error'))
 
@@ -40,16 +43,10 @@ describe('useAppData', () => {
     await waitFor(() => expect(result.current.status).toBe('success'))
   })
 
-  it('treats a non-JSON response as an error', async () => {
-    client.get.mockResolvedValue({ data: '<!doctype html><html></html>', config: { url: 'models.json' } })
-    const { result } = renderHook(() => useAppData())
-    await waitFor(() => expect(result.current.status).toBe('error'))
-  })
-
   it('aborts pending requests on unmount', () => {
-    client.get.mockReturnValue(new Promise(() => {}))
+    for (const fetcher of [fetchModels, fetchProjects, fetchRuns]) fetcher.mockReturnValue(new Promise(() => {}))
     const { unmount } = renderHook(() => useAppData())
-    const { signal } = client.get.mock.calls[0][1]
+    const { signal } = fetchRuns.mock.calls[0][0]
 
     unmount()
     expect(signal.aborted).toBe(true)

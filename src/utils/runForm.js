@@ -1,9 +1,10 @@
 // Pure helpers for the add-run form: the empty form values, validation, and converting
 // the form's string values into a run object.
 
-export function emptyRunValues(defaultModelId = '') {
+export function emptyRunValues(defaultModelId = '', defaultProjectId = '') {
   return {
     name: '',
+    projectId: defaultProjectId,
     modelId: defaultModelId,
     optimizer: 'adam',
     learningRate: '',
@@ -24,10 +25,12 @@ export function validateRun(values) {
   const number = (key) => Number(values[key])
 
   if (isBlank(values.name)) errors.name = 'Enter a run name.'
+  if (isBlank(values.projectId)) errors.projectId = 'Choose a project.'
   if (isBlank(values.modelId)) errors.modelId = 'Choose a model.'
 
-  if (isBlank(values.learningRate) || !(number('learningRate') > 0)) {
-    errors.learningRate = 'Enter a learning rate above 0.'
+  // The same range as the backend's rule, so the form says so before saving.
+  if (isBlank(values.learningRate) || !(number('learningRate') > 0 && number('learningRate') <= 1)) {
+    errors.learningRate = 'Enter a learning rate above 0 and at most 1.'
   }
   if (isBlank(values.batchSize) || !isPositiveInteger(values.batchSize)) {
     errors.batchSize = 'Enter a whole number of at least 1.'
@@ -50,6 +53,7 @@ export function validateRun(values) {
 export function toRun(values) {
   return {
     name: values.name.trim(),
+    projectId: values.projectId,
     modelId: values.modelId,
     optimizer: values.optimizer,
     learningRate: Number(values.learningRate),
