@@ -31,3 +31,69 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  e2e:
+    name: End-to-end (React + Django)
+    runs-on: ubuntu-latest
+    # The backend repo is private, so checking it out needs a token that can read it
+    # (README, "End-to-end test"). Without the secret, the job says so and passes.
+    env:
+      HAS_BACKEND_TOKEN: ${{ secrets.BACKEND_REPO_TOKEN != '' }}
+
+    steps:
+      - name: Skip without access to the backend
+        if: env.HAS_BACKEND_TOKEN != 'true'
+        run: echo "::notice::Add the BACKEND_REPO_TOKEN secret to run the end-to-end test (see README)."
+
+      - uses: actions/checkout@v4
+        if: env.HAS_BACKEND_TOKEN == 'true'
+
+      - name: Check out the backend
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: mary270/runboard-backend
+          # A repository variable can point at a backend branch; main otherwise.
+          ref: ${{ vars.BACKEND_REF || 'main' }}
+          token: ${{ secrets.BACKEND_REPO_TOKEN }}
+          path: backend
+
+      - uses: actions/setup-python@v5
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install the backend
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        run: pip install -r backend/requirements.txt
+
+      - uses: actions/setup-node@v4
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the frontend and Chromium
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: End-to-end test
+        if: env.HAS_BACKEND_TOKEN == 'true'
+        run: npm run test:e2e
+        env:
+          BACKEND_DIR: backend
+          BACKEND_PYTHON: python
+
+      - name: Keep the report when it fails
+        if: failure() && env.HAS_BACKEND_TOKEN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

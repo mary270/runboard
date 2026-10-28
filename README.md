@@ -88,14 +88,47 @@ One thing I learned while wiring this up: the proxy must keep the browser's `Hos
 | `npm run build` | Builds the production version into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Runs ESLint |
-| `npm test` | Runs all tests once |
+| `npm test` | Runs all unit tests once |
+| `npm run test:e2e` | Runs the end-to-end test in a real browser, with the backend (see below) |
 | `npm run test:watch` | Runs tests in watch mode |
 
 One thing I ran into on Windows: if the page shows "Couldn't load data" or loses its styles right after switching git branches, stop `npm run dev` and start it again. Vite's file watcher sometimes misses files that git deletes and recreates.
 
+## End-to-end test
+
+`e2e/runboard.spec.js` checks the whole app in a real browser (Chromium, with Playwright): React, the Vite proxy, Django, and a real database together. A new user signs up, creates a project, has a run with a too-big batch size refused by the backend's own rule, saves a fixed run, sees it again after a reload, and logs out.
+
+It needs the backend cloned next to this repo (`../runboard-backend`, with its `.venv` set up), or its folder in `BACKEND_DIR`. Then, once:
+
+```bash
+npx playwright install chromium
+```
+
+and each time:
+
+```bash
+npm run test:e2e
+```
+
+Playwright starts both servers itself, on their own ports (Django on 8001, Vite on 5175), so it never uses the dev servers you may have running. The backend gets its own SQLite file (`DJANGO_DB_PATH`), emptied and loaded with a small fixture (`e2e/catalog.json`: one dataset and two models) on every run, so your `db.sqlite3` is never touched.
+
+**In CI.** The `e2e` job in `.github/workflows/ci.yml` checks out the backend too. Both repos are private, so it needs a token that can read the backend:
+
+1. On GitHub: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token. Repository access: only `mary270/runboard-backend`. Permissions: Contents, read-only.
+2. In this repo: Settings → Secrets and variables → Actions → New repository secret, named `BACKEND_REPO_TOKEN`, with the token.
+3. Optional: a repository variable `BACKEND_REF` to test against a backend branch instead of `main`.
+
+Without the secret the job prints a notice and passes, so pull requests are never blocked by it.
+
+Two things I learned setting it up:
+
+- Playwright's `webServer.env` replaces the whole environment instead of adding to it. On Windows, Python then has no `SYSTEMROOT` and can't make the random salt for a password, so every sign-up failed with a 500. The config passes `process.env` on.
+- Playwright loads its config again in every worker. Deleting the database file at the top of the config deleted it under the running server ("no such table"), so the server's own start command resets it (`migrate`, then `flush`) instead.
+
 ## Folder structure
 
 ```
+e2e/             The Playwright end-to-end test and its fixture (catalog.json)
 src/
   api/           The Django API: the Axios instance (http.js), login calls (auth.js), runs,
                  models, and projects (runs.js), and API errors as form messages (errors.js)
@@ -268,3 +301,11 @@ I built RunBoard one feature at a time, with one pull request each. The PRs are 
 9. [Export, import, and delete with a portal dialog](https://github.com/mary270/runboard/pull/18)
 10. [Theme toggle with Context](https://github.com/mary270/runboard/pull/19)
 11. [Final README](https://github.com/mary270/runboard/pull/20)
+
+Then the end-to-end app, with the [Django backend](https://github.com/mary270/runboard-backend) (its PRs #19 to #24 add the REST API these use):
+
+12. [Log in to the Django backend](https://github.com/mary270/runboard/pull/21)
+13. [Runs from the API instead of localStorage](https://github.com/mary270/runboard/pull/22)
+14. [Roles in the UI and creating projects](https://github.com/mary270/runboard/pull/23)
+15. [Import and export through the API](https://github.com/mary270/runboard/pull/24)
+16. [End-to-end test with Playwright](https://github.com/mary270/runboard/pull/25)

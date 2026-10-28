@@ -1,0 +1,25 @@
+[
+  {
+    "model": "tracker.dataset",
+    "pk": 1,
+    "fields": {
+      "slug": "breast-cancer",
+      "name": "Breast cancer diagnosis",
+      "source": "scikit-learn (Wisconsin diagnostic dataset)",
+      "task": "Tell a malignant tumour from a benign one.",
+      "samples": 569,
+      "features": 30,
+      "classes": 2
+    }
+  },
+  {
+    "model": "tracker.mlmodel",
+    "pk": 1,
+    "fields": { "name": "MLP 32", "hidden_layers": "32" }
+  },
+  {
+    "model": "tracker.mlmodel",
+    "pk": 2,
+    "fields": { "name": "MLP 64", "hidden_layers": "64" }
+  }
+]
