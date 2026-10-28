@@ -15,10 +15,10 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <header className="border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-3 sm:py-4">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-3 sm:py-4">
           <span aria-hidden="true" className="text-xl">📈</span>
           <h1 className="text-lg font-semibold">RunBoard</h1>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {auth.status === 'signedIn' && <UserMenu />}
             <ThemeToggle />
           </div>

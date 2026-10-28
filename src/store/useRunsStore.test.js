@@ -1,7 +1,7 @@
 import * as runsApi from '../api/runs.js'
 import useRunsStore from './useRunsStore.js'
 
-vi.mock('../api/runs.js', () => ({ createProject: vi.fn(), createRun: vi.fn(), deleteRun: vi.fn() }))
+vi.mock('../api/runs.js', () => ({ createProject: vi.fn(), createRun: vi.fn(), deleteRun: vi.fn(), importRuns: vi.fn() }))
 
 const first = { id: 1, name: 'first' }
 const second = { id: 2, name: 'second' }
@@ -24,6 +24,16 @@ describe('useRunsStore', () => {
 
     expect(runsApi.createProject).toHaveBeenCalledWith('Fresh', 'digits')
     expect(useRunsStore.getState().projects.map((project) => project.name)).toEqual(['Fresh'])
+  })
+
+  it('adds the imported runs the backend created, and returns what it skipped', async () => {
+    runsApi.importRuns.mockResolvedValue({ created: [{ id: 3, name: 'imported' }], skipped: [{ index: 1 }] })
+
+    const result = await useRunsStore.getState().importRuns('7', [{ name: 'a' }, { name: 'b' }])
+
+    expect(runsApi.importRuns).toHaveBeenCalledWith('7', [{ name: 'a' }, { name: 'b' }])
+    expect(names()).toEqual(['first', 'second', 'imported'])
+    expect(result.skipped).toHaveLength(1)
   })
 
   it('adds the run the backend saved', async () => {

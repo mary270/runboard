@@ -33,7 +33,7 @@ export default function RunsTable({
   const modelNames = useMemo(() => new Map(models.map((m) => [m.id, m.name])), [models])
 
   if (!runs?.length) {
-    return <EmptyState title="No runs yet" message="Runs you add, or train with RunBoard, show up here." />
+    return <EmptyState title="No runs yet" message="Add a run, or import a JSON file you exported earlier." />
   }
 
   return (

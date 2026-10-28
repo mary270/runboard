@@ -1,13 +1,33 @@
 // Pure helpers for exporting runs to a JSON file and reading them back in.
+//
+// Version 2 files name the model and the project ("MLP 64", "Digits baseline") instead of
+// giving their database ids, so a file still makes sense on another account or server.
+// Version 1 files (from when runs lived in the browser) give a modelId; they can still be
+// read, and their runs import when that id matches a model here.
 
-export const EXPORT_VERSION = 1
+export const EXPORT_VERSION = 2
 
-export function buildExport(runs, now = new Date()) {
+// models: the model list, to write each run's model by name.
+export function buildExport(runs, models = [], now = new Date()) {
+  const modelNames = new Map(models.map((model) => [model.id, model.name]))
   return {
     app: 'runboard',
     version: EXPORT_VERSION,
     exportedAt: now.toISOString(),
-    runs: runs ?? [],
+    runs: (runs ?? []).map((run) => ({
+      name: run.name,
+      project: run.projectName ?? null,
+      dataset: run.dataset ?? null,
+      model: modelNames.get(run.modelId) ?? null,
+      optimizer: run.optimizer,
+      learningRate: run.learningRate,
+      batchSize: run.batchSize,
+      epochs: run.epochs,
+      accuracy: run.accuracy,
+      loss: run.loss ?? null,
+      notes: run.notes ?? null,
+      createdAt: run.createdAt ?? null,
+    })),
   }
 }
 
@@ -17,14 +37,14 @@ export function exportFileName(now = new Date()) {
 
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value)
 const isOptionalText = (value) => value == null || typeof value === 'string'
+const isText = (value) => typeof value === 'string' && value.trim() !== ''
 
 function isValidRun(run) {
   return (
     run != null &&
     typeof run === 'object' &&
-    typeof run.name === 'string' &&
-    run.name.trim() !== '' &&
-    typeof run.modelId === 'string' &&
+    isText(run.name) &&
+    (isText(run.model) || isText(run.modelId)) &&
     typeof run.optimizer === 'string' &&
     isNumber(run.learningRate) &&
     run.learningRate > 0 &&
@@ -42,11 +62,12 @@ function isValidRun(run) {
 }
 
 // Keep only the fields RunBoard knows about, so unexpected keys in a file never reach
-// the store. Ids are not kept: the store gives every imported run a fresh one.
+// the backend. Ids and projects are not kept: the runs go into the project the user picks.
 function pickRunFields(run) {
   return {
     name: run.name.trim(),
-    modelId: run.modelId,
+    model: isText(run.model) ? run.model : null,
+    modelId: isText(run.modelId) ? run.modelId : null,
     optimizer: run.optimizer,
     learningRate: run.learningRate,
     batchSize: run.batchSize,
@@ -76,4 +97,19 @@ export function parseImportedRuns(text) {
 
   const runs = list.filter(isValidRun).map(pickRunFields)
   return { runs, skipped: list.length - runs.length }
+}
+
+// Finds each run's model in this server's list: by name (version 2), or by id (version 1).
+// Returns the runs ready to send, with modelId set, and the ones whose model isn't here.
+export function matchModels(runs, models) {
+  const byName = new Map(models.map((model) => [model.name.toLowerCase(), model.id]))
+  const ids = new Set(models.map((model) => model.id))
+  const matched = []
+  const unknown = []
+  for (const run of runs) {
+    const modelId = byName.get(run.model?.toLowerCase()) ?? (ids.has(run.modelId) ? run.modelId : null)
+    if (modelId) matched.push({ ...run, modelId })
+    else unknown.push(run)
+  }
+  return { matched, unknown }
 }

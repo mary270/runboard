@@ -41,6 +41,7 @@ export default function RunsDashboard({ models = [], datasets = [] }) {
   const projects = useRunsStore((state) => state.projects)
   const addRun = useRunsStore((state) => state.addRun)
   const addProject = useRunsStore((state) => state.addProject)
+  const importRuns = useRunsStore((state) => state.importRuns)
   const deleteRun = useRunsStore((state) => state.deleteRun)
   const deleteRuns = useRunsStore((state) => state.deleteRuns)
   // Which form is open: 'run', 'project', or null.
@@ -175,7 +176,13 @@ export default function RunsDashboard({ models = [], datasets = [] }) {
         </p>
       )}
 
-      <DataActions runs={runs} onClearAll={editableIds.length > 0 ? () => setPendingDelete({ type: 'all' }) : undefined} />
+      <DataActions
+        runs={runs}
+        models={models}
+        projects={ownProjects}
+        onImport={permissions.addRun ? importRuns : undefined}
+        onClearAll={editableIds.length > 0 ? () => setPendingDelete({ type: 'all' }) : undefined}
+      />
 
       {deleteError && (
         <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
