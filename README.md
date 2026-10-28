@@ -10,6 +10,7 @@ Tools like Weights & Biases solve this, but they need an account and have to be 
 
 ## Features
 
+- Log in, sign up, and log out with your RunBoard account (the [Django backend](https://github.com/mary270/runboard-backend)). Your name and role show in the header
 - Runs table with model, optimizer, learning rate, batch size, epochs, accuracy, and loss
 - The best run is highlighted automatically, with summary cards for total runs, best accuracy, and best run
 - Add a run through a form with validation. Errors show under each field and focus jumps to the first one to fix
@@ -76,13 +77,17 @@ npm run dev
 
 Then open the link shown in the terminal (usually http://localhost:5173).
 
+**The backend.** Logging in needs the [RunBoard backend](https://github.com/mary270/runboard-backend) running on port 8000 (`python manage.py runserver`, see its README). The dev server forwards every `/api/` request to it (`server.proxy` in `vite.config.js`), so the page and the API are one site to the browser: Django's session cookie is sent with every request, and its CSRF check passes, with no CORS setup. Without the backend, the app says it can't reach RunBoard and offers Retry.
+
+One thing I learned while wiring this up: the proxy must keep the browser's `Host` header (`changeOrigin: false`). Vite's shorthand, `'/api': 'http://127.0.0.1:8000'`, rewrites it, and Django then refuses every login with "CSRF Failed: Origin checking failed", because the page's `Origin` no longer matches the host Django sees.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the dev server |
 | `npm run build` | Builds the production version into `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run lint` | Runs ESLint |
-| `npm test` | Runs all tests once (68 tests) |
+| `npm test` | Runs all tests once |
 | `npm run test:watch` | Runs tests in watch mode |
 
 One thing I ran into on Windows: if the page shows "Couldn't load data" or loses its styles right after switching git branches, stop `npm run dev` and start it again. Vite's file watcher sometimes misses files that git deletes and recreates.
@@ -93,9 +98,10 @@ One thing I ran into on Windows: if the page shows "Couldn't load data" or loses
 public/
   data/          JSON files loaded at runtime (model list and sample runs)
 src/
-  api/           Shared Axios instance
+  api/           Axios instances: data files (client.js) and the Django API (http.js), the login
+                 calls (auth.js), and turning API errors into form messages (errors.js)
   components/    UI components, one job each
-  context/       Theme context and provider
+  context/       Theme and login (AuthProvider) contexts and providers
   hooks/         Custom hooks (useAppData)
   store/         Zustand store for the runs
   utils/         Pure helper functions, each with its own tests
@@ -128,9 +134,9 @@ Each key file in `src` starts with a short comment naming the concept it shows.
 | Lists with `map` | Table rows and headers, form options, compare table (fields × runs), chart bars and points, theme buttons |
 | List keys | Every list uses a stable id (`run.id`, `model.id`, a field key). Never the array index |
 | Handling null props | Missing loss or notes show as "—", default parameter values everywhere, `?.` and `??`, `EmptyState` when a list is empty, and imported files with missing fields |
-| Ajax with Axios | `src/api/client.js` and `src/hooks/useAppData.js`: both data files load in parallel with `Promise.all`, with loading, error, and Retry states, and `AbortController` cancels the requests on unmount |
+| Ajax with Axios | `src/api/http.js`: the Django API instance, which sends the CSRF token from the `csrftoken` cookie in the `X-CSRFToken` header, and an interceptor that sends you back to the login page on a 401. `src/api/client.js` and `src/hooks/useAppData.js`: both data files load in parallel with `Promise.all`, with loading, error, and Retry states, and `AbortController` cancels the requests on unmount |
 | `useReducer` | `src/utils/runsView.js`: search, model filter, sort, and reset are actions on one reducer |
-| Context API | `src/context/`: the theme, used by `ThemeToggle.jsx` without passing props |
+| Context API | `src/context/`: the theme, used by `ThemeToggle.jsx` without passing props, and the login (`AuthProvider`), used by `App.jsx`, `LoginPage.jsx`, and `UserMenu.jsx` |
 | Global state without Redux | `src/store/useRunsStore.js` (Zustand with `persist`) |
 | Performance | `React.memo` on `RunRow`, `useCallback` for handlers passed to rows, `useMemo` for the filtered and sorted list |
 | Code splitting | `RunsDashboard.jsx` loads `ChartsView.jsx` with `React.lazy` and `Suspense`. It is built as a separate file and only downloaded when you open Charts |
