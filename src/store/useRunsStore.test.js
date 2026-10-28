@@ -1,7 +1,7 @@
 import * as runsApi from '../api/runs.js'
 import useRunsStore from './useRunsStore.js'
 
-vi.mock('../api/runs.js', () => ({ createRun: vi.fn(), deleteRun: vi.fn() }))
+vi.mock('../api/runs.js', () => ({ createProject: vi.fn(), createRun: vi.fn(), deleteRun: vi.fn() }))
 
 const first = { id: 1, name: 'first' }
 const second = { id: 2, name: 'second' }
@@ -14,6 +14,16 @@ describe('useRunsStore', () => {
 
   afterEach(() => {
     vi.resetAllMocks()
+  })
+
+  it('adds the project the backend created', async () => {
+    useRunsStore.setState({ projects: [] })
+    runsApi.createProject.mockResolvedValue({ id: '9', name: 'Fresh', dataset: 'digits', owner: 'maryam' })
+
+    await useRunsStore.getState().addProject('Fresh', 'digits')
+
+    expect(runsApi.createProject).toHaveBeenCalledWith('Fresh', 'digits')
+    expect(useRunsStore.getState().projects.map((project) => project.name)).toEqual(['Fresh'])
   })
 
   it('adds the run the backend saved', async () => {

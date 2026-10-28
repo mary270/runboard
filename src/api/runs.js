@@ -15,6 +15,10 @@ export function toProject(data) {
   return { id: String(data.id), name: data.name, dataset: data.dataset, owner: data.owner }
 }
 
+export function toDataset(data) {
+  return { slug: data.slug, name: data.name, samples: data.samples }
+}
+
 export function toRun(data) {
   return {
     id: data.id,
@@ -88,6 +92,12 @@ export const fetchRuns = (options) => fetchAll(`runs/${PAGE}`, options).then((ru
 export const fetchModels = (options) => fetchAll(`models/${PAGE}`, options).then((models) => models.map(toModel))
 export const fetchProjects = (options) =>
   fetchAll(`projects/${PAGE}`, options).then((projects) => projects.map(toProject))
+
+export const fetchDatasets = (options) =>
+  fetchAll(`datasets/${PAGE}`, options).then((datasets) => datasets.map(toDataset))
+
+export const createProject = (name, dataset) =>
+  api.post('projects/', { name, dataset }).then((response) => toProject(response.data))
 
 export const createRun = (run) => api.post('runs/', toApiRun(run)).then((response) => toRun(response.data))
 

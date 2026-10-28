@@ -1,5 +1,5 @@
 import api from './http.js'
-import { createRun, deleteRun, fetchAll, runFormErrors, toApiRun, toModel, toRun } from './runs.js'
+import { createProject, createRun, deleteRun, fetchAll, runFormErrors, toApiRun, toModel, toRun } from './runs.js'
 
 vi.mock('./http.js', () => ({ default: { get: vi.fn(), post: vi.fn(), delete: vi.fn() } }))
 
@@ -81,6 +81,15 @@ describe('runs API', () => {
     expect(api.post).toHaveBeenCalledWith('runs/', toApiRun(run))
     expect(toApiRun(run)).toMatchObject({ project: 4, ml_model: 2, learning_rate: 0.01, batch_size: 32, notes: '' })
     expect(saved.id).toBe(40)
+  })
+
+  it('creates a project from a name and a dataset slug', async () => {
+    api.post.mockResolvedValue({ data: { id: 9, name: 'Fresh', dataset: 'digits', owner: 'maryam', run_count: 0 } })
+
+    const project = await createProject('Fresh', 'digits')
+
+    expect(api.post).toHaveBeenCalledWith('projects/', { name: 'Fresh', dataset: 'digits' })
+    expect(project).toEqual({ id: '9', name: 'Fresh', dataset: 'digits', owner: 'maryam' })
   })
 
   it('deletes a run by id', async () => {

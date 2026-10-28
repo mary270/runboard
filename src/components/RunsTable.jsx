@@ -28,11 +28,12 @@ export default function RunsTable({
   selectedIds = [],
   onToggleSelect,
   onDelete,
+  showOwner = false,
 }) {
   const modelNames = useMemo(() => new Map(models.map((m) => [m.id, m.name])), [models])
 
   if (!runs?.length) {
-    return <EmptyState title="No runs yet" message="Add a run, or import a JSON file you exported earlier." />
+    return <EmptyState title="No runs yet" message="Runs you add, or train with RunBoard, show up here." />
   }
 
   return (
@@ -43,6 +44,11 @@ export default function RunsTable({
             {onToggleSelect && (
               <th scope="col" className="py-2 pl-3">
                 <span className="sr-only">Compare</span>
+              </th>
+            )}
+            {showOwner && (
+              <th scope="col" className="px-3 py-2 font-medium">
+                Owner
               </th>
             )}
             {COLUMNS.map((column) => {
@@ -89,6 +95,7 @@ export default function RunsTable({
               isSelected={selectedIds.includes(run.id)}
               onToggleSelect={onToggleSelect}
               onDelete={onDelete}
+              showOwner={showOwner}
             />
           ))}
         </tbody>

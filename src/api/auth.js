@@ -9,6 +9,7 @@ export function toUser(data) {
     displayName: data.display_name || data.username,
     role: data.role,
     permissions: {
+      addProject: data.permissions.add_project,
       addRun: data.permissions.add_run,
       changeRun: data.permissions.change_run,
       deleteRun: data.permissions.delete_run,
