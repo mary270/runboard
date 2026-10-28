@@ -1,43 +1,35 @@
-// Concept: global state without Redux. A Zustand store holds the runs, and the persist
-// middleware saves them to localStorage so they survive a page reload.
+// Concept: global state without Redux. A Zustand store holds the runs, so the table, the
+// charts, the compare panel, and the stat cards all read the same list.
+//
+// The runs now live in the Django backend. The store keeps the copy this page shows: it is
+// filled by useAppData, and each action changes the backend first and the copy only when
+// that worked. A failed request throws, so the component that called it can show why.
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import * as runsApi from '../api/runs.js'
 
-const useRunsStore = create(
-  persist(
-    (set, get) => ({
-      runs: [],
-      hasSeeded: false,
+const useRunsStore = create((set) => ({
+  runs: [],
 
-      // Fill the store with the sample runs once, on the very first visit. After that the
-      // saved runs win, even if the user has changed or removed the samples.
-      seedRuns: (sampleRuns) => {
-        if (get().hasSeeded) return
-        set({ runs: sampleRuns ?? [], hasSeeded: true })
-      },
+  setRuns: (runs) => set({ runs }),
 
-      addRun: (run) =>
-        set((state) => ({
-          runs: [
-            ...state.runs,
-            { ...run, id: crypto.randomUUID(), createdAt: new Date().toISOString().slice(0, 10) },
-          ],
-        })),
+  addRun: async (run) => {
+    const saved = await runsApi.createRun(run)
+    set((state) => ({ runs: [...state.runs, saved] }))
+    return saved
+  },
 
-      // Imported runs always get new ids, so importing the same file twice never
-      // creates two rows with the same key.
-      importRuns: (runs) =>
-        set((state) => ({
-          runs: [...state.runs, ...runs.map((run) => ({ ...run, id: crypto.randomUUID() }))],
-        })),
+  deleteRun: async (id) => {
+    await runsApi.deleteRun(id)
+    set((state) => ({ runs: state.runs.filter((run) => run.id !== id) }))
+  },
 
-      deleteRun: (id) => set((state) => ({ runs: state.runs.filter((run) => run.id !== id) })),
-
-      // hasSeeded stays true, so the sample runs do not come back after clearing.
-      clearRuns: () => set({ runs: [] }),
-    }),
-    { name: 'runboard-runs', version: 1 },
-  ),
-)
+  // Deletes the given runs one by one. The ones deleted stay deleted if a later one fails.
+  deleteRuns: async (ids) => {
+    for (const id of ids) {
+      await runsApi.deleteRun(id)
+      set((state) => ({ runs: state.runs.filter((run) => run.id !== id) }))
+    }
+  },
+}))
 
 export default useRunsStore

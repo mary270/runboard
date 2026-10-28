@@ -1,35 +1,49 @@
 // Concept: controlled components. Every input's value comes from the `values` state and
 // changes only through onChange: text and number inputs, a select, radio buttons, and a
-// textarea. Validation errors are also component state.
+// textarea. Validation errors are also component state: the form's own checks first, then
+// the backend's (a name already used in the project, a batch size bigger than the dataset).
 import { useRef, useState } from 'react'
 import FormField from './FormField.jsx'
 import { OPTIMIZER_LABELS } from '../utils/labels.js'
 import { emptyRunValues, toRun, validateRun } from '../utils/runForm.js'
-import { inputClass } from '../utils/formStyles.js'
+import { inputClass, primaryButtonClass } from '../utils/formStyles.js'
 
-export default function AddRunForm({ models = [], onSubmit, onCancel }) {
-  const [values, setValues] = useState(() => emptyRunValues(models[0]?.id))
+export default function AddRunForm({ models = [], projects = [], onSubmit, onCancel }) {
+  const [values, setValues] = useState(() => emptyRunValues(models[0]?.id, projects[0]?.id))
   const [errors, setErrors] = useState({})
+  const [saving, setSaving] = useState(false)
   const formRef = useRef(null)
 
   function handleChange(event) {
     const { name, value } = event.target
     setValues((prev) => ({ ...prev, [name]: value }))
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: undefined }))
+    if (errors[name] || errors.form) setErrors((prev) => ({ ...prev, [name]: undefined, form: undefined }))
   }
 
-  function handleSubmit(event) {
+  function showErrors(nextErrors) {
+    setErrors(nextErrors)
+    // Move keyboard focus to the first field that needs fixing.
+    const firstInvalid = Object.keys(nextErrors).find((name) => name !== 'form')
+    if (firstInvalid) formRef.current.elements.namedItem(firstInvalid)?.focus()
+  }
+
+  async function handleSubmit(event) {
     event.preventDefault()
     const nextErrors = validateRun(values)
     const firstInvalid = Object.keys(nextErrors)[0]
 
     if (firstInvalid) {
-      setErrors(nextErrors)
-      // Move keyboard focus to the first field that needs fixing.
-      formRef.current.elements.namedItem(firstInvalid)?.focus()
+      showErrors(nextErrors)
       return
     }
-    onSubmit(toRun(values))
+    // onSubmit saves to the backend. If it refuses, it throws the errors to show.
+    setSaving(true)
+    try {
+      await onSubmit(toRun(values))
+    } catch (serverErrors) {
+      showErrors(serverErrors)
+      setSaving(false)
+    }
   }
 
   // Shared props that make an input controlled and connect it to its error message.
@@ -55,9 +69,25 @@ export default function AddRunForm({ models = [], onSubmit, onCancel }) {
         New run
       </h3>
 
+      {errors.form && (
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+          {errors.form}
+        </p>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <FormField id="run-name" label="Run name" error={errors.name}>
-          <input type="text" placeholder="resnet50-lr-1e-4" autoComplete="off" {...fieldProps('name')} />
+          <input type="text" placeholder="mlp-64-adam-lr0.01" autoComplete="off" {...fieldProps('name')} />
+        </FormField>
+
+        <FormField id="run-projectId" label="Project" error={errors.projectId}>
+          <select {...fieldProps('projectId')}>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name} ({project.dataset})
+              </option>
+            ))}
+          </select>
         </FormField>
 
         <FormField id="run-modelId" label="Model" error={errors.modelId}>
@@ -117,11 +147,8 @@ export default function AddRunForm({ models = [], onSubmit, onCancel }) {
       </div>
 
       <div className="mt-4 flex gap-2">
-        <button
-          type="submit"
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
-          Save run
+        <button type="submit" disabled={saving} className={primaryButtonClass}>
+          {saving ? 'Saving…' : 'Save run'}
         </button>
         <button
           type="button"

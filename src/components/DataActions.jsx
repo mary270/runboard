@@ -46,18 +46,21 @@ export default function DataActions({ runs = [], onImport, onClearAll }) {
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <button type="button" onClick={() => fileInputRef.current.click()} className={buttonClass}>
-        Import JSON
-      </button>
+      {/* Each action shows only when the dashboard passes its handler. */}
+      {onImport && (
+        <button type="button" onClick={() => fileInputRef.current.click()} className={buttonClass}>
+          Import JSON
+        </button>
+      )}
       {runs.length > 0 && (
-        <>
-          <button type="button" onClick={handleExport} className={buttonClass}>
-            Export JSON
-          </button>
-          <button type="button" onClick={onClearAll} className={`${buttonClass} text-red-600 dark:text-red-400`}>
-            Delete all
-          </button>
-        </>
+        <button type="button" onClick={handleExport} className={buttonClass}>
+          Export JSON
+        </button>
+      )}
+      {runs.length > 0 && onClearAll && (
+        <button type="button" onClick={onClearAll} className={`${buttonClass} text-red-600 dark:text-red-400`}>
+          Delete all
+        </button>
       )}
 
       <input

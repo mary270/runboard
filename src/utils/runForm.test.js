@@ -1,7 +1,7 @@
 import { emptyRunValues, toRun, validateRun } from './runForm.js'
 
 const valid = {
-  ...emptyRunValues('resnet-50'),
+  ...emptyRunValues('3', '7'),
   name: '  resnet-long  ',
   learningRate: '0.001',
   batchSize: '32',
@@ -17,7 +17,7 @@ describe('validateRun', () => {
   it('reports every missing required field', () => {
     const errors = validateRun(emptyRunValues())
     expect(Object.keys(errors).sort()).toEqual(
-      ['accuracy', 'batchSize', 'epochs', 'learningRate', 'modelId', 'name'].sort(),
+      ['accuracy', 'batchSize', 'epochs', 'learningRate', 'modelId', 'name', 'projectId'].sort(),
     )
   })
 
@@ -35,6 +35,11 @@ describe('validateRun', () => {
     )
   })
 
+  it('refuses a learning rate above 1, like the backend', () => {
+    expect(validateRun({ ...valid, learningRate: '1.5' }).learningRate).toBe('Enter a learning rate above 0 and at most 1.')
+    expect(validateRun({ ...valid, learningRate: '1' }).learningRate).toBeUndefined()
+  })
+
   it('treats a whitespace-only name as missing', () => {
     expect(validateRun({ ...valid, name: '   ' }).name).toBeDefined()
   })
@@ -44,6 +49,8 @@ describe('toRun', () => {
   it('converts strings to numbers and trims the name', () => {
     expect(toRun(valid)).toMatchObject({
       name: 'resnet-long',
+      projectId: '7',
+      modelId: '3',
       learningRate: 0.001,
       batchSize: 32,
       epochs: 20,
