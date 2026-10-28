@@ -5,9 +5,7 @@ import { useRef, useState } from 'react'
 import FormField from './FormField.jsx'
 import { OPTIMIZER_LABELS } from '../utils/labels.js'
 import { emptyRunValues, toRun, validateRun } from '../utils/runForm.js'
-
-const inputClass =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:border-indigo-500 focus:outline-2 focus:outline-indigo-500/30 aria-[invalid=true]:border-red-500 dark:border-slate-700 dark:bg-slate-950'
+import { inputClass } from '../utils/formStyles.js'
 
 export default function AddRunForm({ models = [], onSubmit, onCancel }) {
   const [values, setValues] = useState(() => emptyRunValues(models[0]?.id))
