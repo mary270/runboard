@@ -2,6 +2,10 @@
 
 A small React app for keeping track of machine learning training runs, finding the best one, and seeing what changed between experiments.
 
+**Live demo:** https://runboard-demo.netlify.app
+
+The demo is the frontend-only version (PR #20, commit `f957f47`): it starts with sample runs and saves everything in your browser, with no account. This `main` branch is the newer version that logs in to the [Django backend](https://github.com/mary270/runboard-backend) and keeps runs there, so it needs the backend running (see below).
+
 ## The problem
 
 When I train a model I end up trying a lot of settings: different learning rates, batch sizes, epochs, and architectures. After a few days I usually can't remember which run gave the best accuracy or what I changed between two runs. Usually the answer is buried in old notebook outputs.
